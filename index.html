@@ -1,9 +1,8 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Kain Planner</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-/* Layout: one calm column. Setup panel on top, week summary, a grid of day cards, then the shopping list. */
+/* Layout: one calm column. Tabs on top: Today (the food log, home), Week plan (optional), My recipes, Profile. */
 :root {
   --bg: #F4F6F1;
   --surface: #FFFFFF;
@@ -36,243 +35,511 @@
   --bad: #F97066; --bad-soft: #3D1B18; color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
-  padding-block: 24px 56px;
+  padding-block: 24px 72px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-.wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+.wrap { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
 h1, h2, h3 { font-family: var(--font-head); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
 h1 { font-size: 2rem; line-height: 1.1; }
 h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; }
 p { margin: 0; }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .lede { color: var(--muted); max-width: 56ch; margin-top: 8px; }
 .badge { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--warn); background: var(--warn-soft); padding: 6px 10px; border-radius: 999px; }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-.setup-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-content: start; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--line); padding-bottom: 0; }
+.tab { font: inherit; font-weight: 600; cursor: pointer; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); padding: 10px 14px; white-space: nowrap; }
+.tab[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+.view { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 22px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-content: start; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field label { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
-.field input, .field select {
+.field label, .lbl { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+.field input, .field select, .inp {
   font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-width: 0; width: 100%;
 }
-.field input:focus-visible, .field select:focus-visible, .btn:focus-visible, .check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field input:focus-visible, .field select:focus-visible, .inp:focus-visible, .btn:focus-visible, .chip:focus-visible, .check:focus-visible, .opt input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .field.wide { grid-column: 1 / -1; }
 .target { background: var(--surface-2); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.big { font-family: var(--font-head); font-weight: 700; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.big { font-family: var(--font-head); font-weight: 700; font-size: 2.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .big small { font-size: 1rem; font-weight: 500; color: var(--muted); }
 .note { font-size: 0.85rem; color: var(--muted); }
 .note.warn { color: var(--warn); }
 .note.bad { color: var(--bad); }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .btn {
   font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
   border-radius: 8px; padding: 9px 14px;
 }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--bad); }
+.btn.danger:hover { border-color: var(--bad); }
 .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 .btn.small { padding: 5px 10px; font-size: 0.82rem; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.stat .num { font-family: var(--font-head); font-weight: 700; font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.stat.hero { grid-column: 1 / -1; }
+.stat .num { font-family: var(--font-head); font-weight: 700; font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat.hero .num { font-size: 2rem; }
+.stat .num small { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
 .pill { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
 .pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.muted { background: var(--surface-2); color: var(--muted); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
 .bar { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 .bar.over > span { background: var(--bad); }
-.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; }
-.stale { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 0.9rem; }
-.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 470px), 1fr)); gap: 14px; }
-.day { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.day-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; }
-.day-head .tot { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.meal { display: flex; align-items: flex-start; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-.check { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; cursor: pointer; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.datebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.datebar .inp { width: auto; }
+.datebar .label { font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; flex: 1 1 100%; }
+.addrow { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
+.result, .entry, .meal { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.result:first-child { border-top: 0; }
 .info { flex: 1; min-width: 0; }
+.dish { font-weight: 600; overflow-wrap: anywhere; }
+.desc { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
 .slot { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.dish { font-weight: 600; }
-.desc { font-size: 0.82rem; color: var(--muted); }
 .nums { text-align: right; font-variant-numeric: tabular-nums; font-size: 0.9rem; flex: none; }
 .nums span { display: block; color: var(--muted); font-size: 0.8rem; }
-.eaten-done .dish { text-decoration: line-through; text-decoration-color: var(--muted); }
-.extras { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
-.extra-row { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
-.extra-row .grow { flex: 1; min-width: 0; }
-.add-row { display: flex; gap: 8px; }
-.add-row select { flex: 1; min-width: 0; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.group { display: flex; flex-direction: column; }
+.group > h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 6px; }
+.empty { padding: 8px 0 4px; }
+.editor { background: var(--surface-2); border-radius: 10px; padding: 12px; margin: 0 0 10px; display: flex; flex-direction: column; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; min-width: 44px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.mods { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
+.mod { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+.mod .name { flex: 1; min-width: 0; }
+.mod .name small { color: var(--muted); }
+.mod .count { min-width: 1.5ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mod .btn.small { min-width: 32px; padding: 3px 8px; }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 14px; }
+.day { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.day-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; }
+.day-head .tot { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meal .btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.stale { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: 0.9rem; }
 .shop { columns: 2 260px; column-gap: 28px; margin: 0; padding: 0; list-style: none; }
 .shop li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); break-inside: avoid; font-variant-numeric: tabular-nums; }
 .shop li span:last-child { color: var(--muted); }
-.diet { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 10px; margin: 0; padding: 8px 12px 12px; display: flex; flex-wrap: wrap; gap: 8px 18px; min-width: 0; }
-.diet legend { font-size: 0.78rem; font-weight: 500; color: var(--muted); padding: 0 4px; }
+fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0; padding: 8px 12px 12px; min-width: 0; }
+legend { font-size: 0.78rem; font-weight: 500; color: var(--muted); padding: 0 4px; }
+.diet { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; border: 0; padding: 0; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .opt { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
 .opt input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
-.opt input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.check { width: 20px; height: 20px; accent-color: var(--accent); }
 .scroll { overflow-x: auto; }
-.log-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 520px; }
-.log-table th { text-align: left; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
-.log-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.log-table tfoot td { font-weight: 600; border-bottom: 0; }
-.log-table .bar { min-width: 90px; }
-.pill.muted { background: var(--surface-2); color: var(--muted); }
-.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 520px; }
+.tbl th { text-align: left; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl tfoot td { font-weight: 600; border-bottom: 0; }
+.tbl .bar { min-width: 90px; }
+.irow { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; gap: 8px; align-items: center; }
+.irow .unit { font-size: 0.8rem; color: var(--muted); grid-column: 1 / -1; margin-top: -4px; }
+.rcard { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.rcard:first-child { border-top: 0; }
+.live { background: var(--surface-2); border-radius: 10px; padding: 12px; font-variant-numeric: tabular-nums; }
+.lock { background: var(--bad-soft); color: var(--bad); border-radius: 10px; padding: 12px 14px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; max-width: calc(100vw - 32px); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 20; }
+.toast.on { opacity: 1; }
 footer { font-size: 0.82rem; color: var(--muted); max-width: 80ch; }
 @media (max-width: 720px) {
-  .setup-grid { grid-template-columns: minmax(0, 1fr); }
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .addrow { grid-template-columns: minmax(0, 1fr); }
   h1 { font-size: 1.7rem; }
+  .tab { padding: 10px 9px; font-size: 0.9rem; }
+  .tabs { gap: 2px; }
 }
 @media (prefers-reduced-motion: no-preference) { .bar > span { transition: width 0.25s ease; } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 </style>
 
 <div class="wrap">
   <header class="top">
     <div>
       <h1>Kain Planner</h1>
-      <p class="lede">Set your calories and your weekly food budget. Get seven days of Filipino meals priced in pesos, then tick off what you eat.</p>
+      <p class="lede">Log what you eat in a few taps, using Filipino portions. Plan a week of meals only if you want to.</p>
     </div>
     <span class="badge">Prototype &middot; sample numbers</span>
   </header>
 
-  <section class="panel" aria-labelledby="h-setup">
-    <h2 id="h-setup">Your numbers</h2>
-    <div class="setup-grid">
-      <form id="profile" class="fields" autocomplete="off">
-        <div class="field"><label for="f-sex">Sex</label>
-          <select id="f-sex"><option value="f">Female</option><option value="m">Male</option></select></div>
-        <div class="field"><label for="f-age">Age</label><input id="f-age" type="number" inputmode="numeric" min="18" max="80"></div>
-        <div class="field"><label for="f-height">Height (cm)</label><input id="f-height" type="number" inputmode="numeric" min="120" max="220"></div>
-        <div class="field"><label for="f-weight">Weight (kg)</label><input id="f-weight" type="number" inputmode="decimal" min="30" max="250"></div>
-        <div class="field"><label for="f-activity">Activity</label>
-          <select id="f-activity">
-            <option value="1.2">Desk job, little exercise</option>
-            <option value="1.375">Light: exercise 1-3 days</option>
-            <option value="1.55">Moderate: exercise 3-5 days</option>
-            <option value="1.725">Hard: exercise 6-7 days</option>
-          </select></div>
-        <div class="field"><label for="f-goal">Goal</label>
-          <select id="f-goal">
-            <option value="lose">Lose weight slowly</option>
-            <option value="keep">Keep my weight</option>
-            <option value="gain">Gain weight slowly</option>
-          </select></div>
-        <div class="field wide"><label for="f-budget">Food budget for the week (&#8369;)</label><input id="f-budget" type="number" inputmode="numeric" min="500" max="30000" step="100"></div>
-        <fieldset class="diet">
-          <legend>Food preferences</legend>
-          <label class="opt"><input type="checkbox" id="d-veg"> No meat or fish</label>
-          <label class="opt"><input type="checkbox" id="d-noPork"> No pork</label>
-          <label class="opt"><input type="checkbox" id="d-noBeef"> No beef</label>
-          <label class="opt"><input type="checkbox" id="d-noShellfish"> No shellfish</label>
-          <label class="opt"><input type="checkbox" id="d-noPeanut"> No peanuts</label>
-        </fieldset>
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab" type="button" data-act="tab" data-v="today">Today</button>
+    <button class="tab" type="button" data-act="tab" data-v="plan">Week plan</button>
+    <button class="tab" type="button" data-act="tab" data-v="recipes">My recipes</button>
+    <button class="tab" type="button" data-act="tab" data-v="profile">Profile</button>
+  </nav>
+
+  <div id="lock" class="lock" hidden>This app is for adults, 18 and over. Calorie counting is not appropriate for children and teens. Please talk to a doctor or a parent or guardian.</div>
+
+  <!-- TODAY: the food log -->
+  <section class="view" id="v-today" aria-label="Food log">
+    <div class="datebar">
+      <span class="label" id="date-label"></span>
+      <button class="btn small" type="button" data-act="prevday" aria-label="Previous day">&lsaquo;</button>
+      <input class="inp" type="date" id="date" aria-label="Choose a date">
+      <button class="btn small" type="button" data-act="nextday" aria-label="Next day">&rsaquo;</button>
+      <button class="btn small" type="button" data-act="today">Today</button>
+    </div>
+    <div id="day-summary" aria-live="polite"></div>
+
+    <section class="panel" aria-labelledby="h-add">
+      <h2 id="h-add">Add food</h2>
+      <div class="addrow">
+        <div class="field"><label for="add-meal">Meal</label>
+          <select id="add-meal"><option value="b">Breakfast</option><option value="l">Lunch</option><option value="d">Dinner</option><option value="s">Snack</option></select></div>
+        <div class="field"><label for="q">Search foods and your recipes</label>
+          <input id="q" type="search" placeholder="adobo, sinigang, turon, lugaw..." autocomplete="off"></div>
+      </div>
+      <div id="results"></div>
+      <div class="actions">
+        <button class="btn small" type="button" id="custom-toggle" aria-expanded="false" aria-controls="custom">Not listed? Add your own</button>
+        <span class="note">Photo and voice logging are not built yet.</span>
+      </div>
+      <form id="custom" hidden autocomplete="off">
+        <div class="fields">
+          <div class="field wide"><label for="c-name">Food name</label><input id="c-name" type="text" maxlength="60" required></div>
+          <div class="field"><label for="c-kcal">Calories (kcal)</label><input id="c-kcal" type="number" min="0" max="3000" step="any" inputmode="decimal" required></div>
+          <div class="field"><label for="c-p">Protein (g)</label><input id="c-p" type="number" min="0" step="any" inputmode="decimal"></div>
+          <div class="field"><label for="c-c">Carbs (g)</label><input id="c-c" type="number" min="0" step="any" inputmode="decimal"></div>
+          <div class="field"><label for="c-f">Fat (g)</label><input id="c-f" type="number" min="0" step="any" inputmode="decimal"></div>
+          <div class="field"><label for="c-fi">Fiber (g)</label><input id="c-fi" type="number" min="0" step="any" inputmode="decimal"></div>
+          <div class="field"><label for="c-su">Sugar (g)</label><input id="c-su" type="number" min="0" step="any" inputmode="decimal"></div>
+          <div class="field"><label for="c-na">Sodium (mg)</label><input id="c-na" type="number" min="0" step="any" inputmode="decimal"></div>
+          <div class="field"><label for="c-price">Cost (&#8369;)</label><input id="c-price" type="number" min="0" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="actions" style="margin-top:12px"><button class="btn primary" type="submit">Add to log</button><span class="note" id="c-msg" role="alert"></span></div>
       </form>
-      <div class="target" id="target" aria-live="polite"></div>
-    </div>
-    <div class="actions">
-      <button id="build" class="btn primary" type="button">Build my week</button>
-      <button id="shuffle" class="btn" type="button">Shuffle meals</button>
-    </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-eaten">
+      <div class="section-head"><h2 id="h-eaten">What you ate</h2><button class="btn small danger" type="button" id="clear-day" data-act="clearday">Clear this day</button></div>
+      <div id="entries"></div>
+    </section>
+
+    <section class="panel" id="from-plan-panel" aria-labelledby="h-fp" hidden>
+      <h2 id="h-fp">From your week plan</h2>
+      <div id="from-plan"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-hist">
+      <h2 id="h-hist">Last 7 days</h2>
+      <div class="scroll" id="history"></div>
+    </section>
   </section>
 
-  <section id="summary" aria-label="Week summary"></section>
-
-  <section aria-labelledby="h-plan">
-    <div class="section-head"><h2 id="h-plan">Your week</h2><span class="note">Tick a meal when you eat it. Add anything else below each day.</span></div>
+  <!-- WEEK PLAN: optional -->
+  <section class="view" id="v-plan" aria-label="Week plan" hidden>
+    <section class="panel">
+      <h2>Week plan <span class="pill muted">Optional</span></h2>
+      <p class="note">Want the app to suggest seven days of meals that fit your calories and your weekly budget? Build a plan here, then log meals from it in one tap. Your calories, budget and food preferences come from the Profile tab.</p>
+      <div id="plan-msg" class="note"></div>
+      <div class="actions">
+        <button id="build" class="btn primary" type="button" data-act="build">Build my week</button>
+        <button id="shuffle" class="btn" type="button" data-act="shuffle">Shuffle meals</button>
+      </div>
+    </section>
+    <div id="summary"></div>
     <div id="stale"></div>
     <div id="plan" class="days"></div>
+    <section class="panel" id="shop-panel" aria-labelledby="h-shop" hidden>
+      <div class="section-head"><h2 id="h-shop">Shopping list</h2><span class="note" id="shop-note"></span></div>
+      <ul class="shop" id="shop"></ul>
+    </section>
   </section>
 
-  <section class="panel" aria-labelledby="h-log">
-    <div class="section-head" style="margin:0"><h2 id="h-log">Food log</h2><button class="btn small" type="button" id="clear-log" data-act="clearlog">Clear log</button></div>
-    <p class="note">Meals you tick and foods you add show up here. Days with nothing logged stay blank.</p>
-    <div class="scroll" id="log"></div>
+  <!-- MY RECIPES -->
+  <section class="view" id="v-recipes" aria-label="My recipes" hidden>
+    <section class="panel">
+      <div class="section-head"><h2>My recipes</h2><button class="btn primary small" type="button" data-act="rnew">New recipe</button></div>
+      <p class="note">Build a recipe once, then log a serving of it in one tap. Calories change with ingredients, oil and cooking method, so this is where to get them right.</p>
+      <div id="recipe-list"></div>
+    </section>
+    <section class="panel" id="recipe-form" hidden aria-labelledby="h-rf">
+      <h2 id="h-rf">Recipe</h2>
+      <div class="fields">
+        <div class="field wide"><label for="r-name">Recipe name</label><input id="r-name" type="text" maxlength="60" placeholder="Nanay's adobo"></div>
+        <div class="field"><label for="r-serv">Servings the pot makes</label><input id="r-serv" type="number" min="1" max="50" step="1" inputmode="numeric"></div>
+        <div class="field"><label for="r-method">Cooking method</label><select id="r-method"></select></div>
+        <div class="field"><label for="r-oil">Oil used or absorbed (tbsp, whole recipe)</label><input id="r-oil" type="number" min="0" max="20" step="0.5" inputmode="decimal"></div>
+        <div class="field"><label for="r-cost">Cost of the whole recipe (&#8369;, optional)</label><input id="r-cost" type="number" min="0" step="any" inputmode="decimal"></div>
+      </div>
+      <p class="note">Choosing a method fills in a rough starting amount of oil. Change it to match how you really cook.</p>
+      <div>
+        <div class="lbl" style="margin-bottom:6px">Ingredients, for the whole recipe</div>
+        <div id="r-items" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div class="actions" style="margin-top:10px"><button class="btn small" type="button" data-act="radd">Add ingredient</button></div>
+      </div>
+      <div class="live" id="r-result" aria-live="polite"></div>
+      <div class="actions"><button class="btn primary" type="button" data-act="rsave">Save recipe</button><button class="btn" type="button" data-act="rcancel">Cancel</button><span class="note bad" id="r-msg" role="alert"></span></div>
+    </section>
   </section>
 
-  <section class="panel" aria-labelledby="h-shop">
-    <div class="section-head" style="margin:0"><h2 id="h-shop">Shopping list</h2><span class="note" id="shop-note"></span></div>
-    <ul class="shop" id="shop"></ul>
+  <!-- PROFILE -->
+  <section class="view" id="v-profile" aria-label="Profile" hidden>
+    <section class="panel" aria-labelledby="h-prof">
+      <h2 id="h-prof">Your numbers</h2>
+      <div class="grid2">
+        <form id="profile" class="fields" autocomplete="off">
+          <div class="field"><label for="f-sex">Sex</label>
+            <select id="f-sex"><option value="f">Female</option><option value="m">Male</option></select></div>
+          <div class="field"><label for="f-age">Age</label><input id="f-age" type="number" inputmode="numeric" min="18" max="80"></div>
+          <div class="field"><label for="f-height">Height (cm)</label><input id="f-height" type="number" inputmode="numeric" min="120" max="220"></div>
+          <div class="field"><label for="f-weight">Weight (kg)</label><input id="f-weight" type="number" inputmode="decimal" min="30" max="250"></div>
+          <div class="field"><label for="f-activity">Activity</label>
+            <select id="f-activity">
+              <option value="1.2">Desk job, little exercise</option>
+              <option value="1.375">Light: exercise 1-3 days</option>
+              <option value="1.55">Moderate: exercise 3-5 days</option>
+              <option value="1.725">Hard: exercise 6-7 days</option>
+            </select></div>
+          <div class="field"><label for="f-goal">Goal</label>
+            <select id="f-goal">
+              <option value="lose">Lose weight slowly</option>
+              <option value="keep">Keep my weight</option>
+              <option value="gain">Gain weight slowly</option>
+            </select></div>
+          <div class="field wide"><label for="f-budget">Food budget for the week (&#8369;, used for spending totals and the plan)</label><input id="f-budget" type="number" inputmode="numeric" min="0" max="30000" step="100"></div>
+
+          <div class="diet">
+            <div class="field"><label for="d-style">Eating style</label>
+              <select id="d-style">
+                <option value="any">I eat everything</option>
+                <option value="pesc">Pescatarian: fish yes, meat no</option>
+                <option value="veg">Vegetarian: no meat or fish, eggs and dairy ok</option>
+                <option value="vegan">Vegan: no animal products</option>
+              </select></div>
+            <fieldset><legend>Skip these meats</legend>
+              <div class="opts">
+                <label class="opt"><input type="checkbox" id="d-noPork"> Pork (also covers halal-friendly eating, not certified)</label>
+                <label class="opt"><input type="checkbox" id="d-noBeef"> Beef</label>
+                <label class="opt"><input type="checkbox" id="d-noChicken"> Chicken</label>
+              </div></fieldset>
+            <fieldset><legend>Allergies and intolerances</legend>
+              <div class="opts">
+                <label class="opt"><input type="checkbox" id="d-noShellfish"> Shellfish and bagoong</label>
+                <label class="opt"><input type="checkbox" id="d-noFish"> Fish</label>
+                <label class="opt"><input type="checkbox" id="d-noPeanut"> Peanuts</label>
+                <label class="opt"><input type="checkbox" id="d-noEgg"> Eggs</label>
+                <label class="opt"><input type="checkbox" id="d-noMilk"> Milk and dairy</label>
+                <label class="opt"><input type="checkbox" id="d-noSoy"> Soy</label>
+                <label class="opt"><input type="checkbox" id="d-noGluten"> Wheat and gluten</label>
+              </div>
+              <p class="note" style="margin-top:8px">These filters only check the ingredients listed for each dish. Hidden ingredients in sauces or packaged food can be missed. If you have a food allergy, read labels and ask your doctor.</p></fieldset>
+            <fieldset><legend>Other</legend>
+              <div class="opts">
+                <label class="opt"><input type="checkbox" id="d-noGata"> No coconut milk (gata)</label>
+                <label class="opt"><input type="checkbox" id="d-noSpicy"> Nothing spicy</label>
+                <label class="opt"><input type="checkbox" id="d-lowSodium"> Lower sodium (skip dishes over 1,000 mg)</label>
+              </div></fieldset>
+          </div>
+        </form>
+        <div class="target" id="target" aria-live="polite"></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Your data</h2>
+      <p class="note">Everything is saved only in this browser on this device. Nothing is sent anywhere.</p>
+      <div class="actions">
+        <button class="btn danger" type="button" id="reset" data-act="reset">Erase all my data</button>
+        <span class="note" id="reset-msg"></span>
+      </div>
+    </section>
   </section>
 
   <footer>
-    <p><strong>Prototype.</strong> Calories and prices are rough sample estimates for testing the idea, not verified food data. Replace them with checked values (for example from the DOST-FNRI food composition tables, with permission) before real use. This is not medical advice. Adults only. If you have a health condition, are pregnant, or take medicine that affects your diet, talk to a doctor or registered dietitian first. The minimum calorie floor (1,200 for women, 1,500 for men) is a placeholder until a dietitian sets it.</p>
+    <p><strong>Prototype.</strong> Calories, nutrients and prices are rough sample estimates for testing the idea, not verified food data. Fiber, sugar and sodium are the least certain. Replace them with checked values (for example from the DOST-FNRI food composition tables, with permission) before real use. This is not medical advice. Adults only. If you have a health condition, are pregnant, or take medicine that affects your diet, talk to a doctor or registered dietitian first. The minimum calorie floor (1,200 for women, 1,500 for men) is a placeholder until a dietitian sets it.</p>
   </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
 <script>
 (function () {
+  'use strict';
   var SLOTS = [['b', 'Breakfast'], ['l', 'Lunch'], ['d', 'Dinner'], ['s', 'Snack']];
   var SHARE = { b: 0.25, l: 0.35, d: 0.30, s: 0.10 };
   var MULTS = { b: [0.75, 1, 1.25, 1.5], l: [0.75, 1, 1.25, 1.5], d: [0.75, 1, 1.25, 1.5], s: [1, 2] };
   var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  var STORE_KEY = 'kain-planner-v1';
+  var SIZES = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  var STORE_KEY = 'kain-planner-v2';
+  var NK = ['kcal', 'p', 'c', 'f', 'fi', 'su', 'na'];
+  var ALLK = NK.concat(['price']);
+  var SODIUM_LIMIT = 2000;
 
-  // Sample data. Calories (kcal), protein (g) and prices (pesos) per serving are rough placeholders.
+  // ======== DATA (sample estimates, per serving) ========
+  // D(id, name, description, slots, kcal, protein g, carbs g, fat g, fiber g, sugar g, sodium mg, price in pesos, ingredients)
+  function D(id, n, d, slots, kcal, p, c, f, fi, su, na, price, ing) {
+    return { id: id, n: n, d: d, slots: slots.split(''), kcal: kcal, p: p, c: c, f: f, fi: fi, su: su, na: na, price: price, ing: ing };
+  }
   var DISHES = [
-    { id: 'tapsilog', n: 'Tapsilog', d: 'Beef tapa, garlic rice, fried egg', slots: ['b'], kcal: 650, p: 28, price: 85, ing: ['Beef', 'Rice', 'Egg', 'Garlic'] },
-    { id: 'tocilog', n: 'Tocilog', d: 'Pork tocino, garlic rice, fried egg', slots: ['b'], kcal: 640, p: 24, price: 70, ing: ['Pork', 'Rice', 'Egg', 'Garlic'] },
-    { id: 'longsilog', n: 'Longsilog', d: 'Longganisa, garlic rice, fried egg', slots: ['b'], kcal: 680, p: 23, price: 65, ing: ['Longganisa', 'Rice', 'Egg', 'Garlic'] },
-    { id: 'champorado', n: 'Champorado with tuyo', d: 'Chocolate rice porridge, dried fish', slots: ['b'], kcal: 380, p: 9, price: 35, ing: ['Rice', 'Tablea', 'Tuyo'] },
-    { id: 'pandesal-itlog', n: 'Pandesal with egg', d: '3 pandesal, scrambled egg, coffee', slots: ['b'], kcal: 340, p: 14, price: 30, ing: ['Pandesal', 'Egg', 'Coffee'] },
-    { id: 'arroz-caldo', n: 'Arroz caldo', d: 'Chicken rice porridge with egg', slots: ['b'], kcal: 320, p: 18, price: 45, ing: ['Rice', 'Chicken', 'Egg', 'Ginger'] },
-    { id: 'lugaw', n: 'Lugaw with egg', d: 'Plain rice porridge, boiled egg', slots: ['b'], kcal: 280, p: 10, price: 30, ing: ['Rice', 'Egg', 'Ginger'] },
-    { id: 'oatmeal', n: 'Oatmeal with saging', d: 'Oats, 1 banana, milk', slots: ['b'], kcal: 300, p: 9, price: 30, ing: ['Oats', 'Saging', 'Milk'] },
-    { id: 'sardinas', n: 'Sardinas with rice and egg', d: 'Canned sardines, 1 cup rice, egg', slots: ['b'], kcal: 520, p: 24, price: 50, ing: ['Sardines', 'Rice', 'Egg'] },
+    D('tapsilog', 'Tapsilog', 'Beef tapa, garlic rice, fried egg', 'b', 650, 28, 68, 28, 2, 3, 1100, 85, ['Beef', 'Rice', 'Egg', 'Garlic']),
+    D('tocilog', 'Tocilog', 'Pork tocino, garlic rice, fried egg', 'b', 640, 24, 72, 27, 2, 12, 1050, 70, ['Pork', 'Rice', 'Egg', 'Garlic']),
+    D('longsilog', 'Longsilog', 'Longganisa, garlic rice, fried egg', 'b', 680, 23, 66, 34, 2, 8, 1200, 65, ['Longganisa', 'Rice', 'Egg', 'Garlic']),
+    D('champorado', 'Champorado with tuyo', 'Chocolate rice porridge, dried fish', 'b', 380, 9, 68, 8, 3, 22, 650, 35, ['Rice', 'Tablea', 'Tuyo']),
+    D('champorado-plain', 'Plain champorado', 'Chocolate rice porridge, no fish', 'b', 340, 6, 66, 6, 3, 22, 40, 25, ['Rice', 'Tablea']),
+    D('pandesal-itlog', 'Pandesal with egg', '3 pandesal, scrambled egg, coffee', 'b', 340, 14, 42, 13, 2, 6, 520, 30, ['Pandesal', 'Egg', 'Coffee']),
+    D('arroz-caldo', 'Arroz caldo', 'Chicken rice porridge with egg', 'b', 320, 18, 42, 8, 1, 1, 700, 45, ['Rice', 'Chicken', 'Egg', 'Ginger']),
+    D('lugaw', 'Lugaw with egg', 'Plain rice porridge, boiled egg', 'b', 280, 10, 44, 6, 1, 1, 400, 30, ['Rice', 'Egg', 'Ginger']),
+    D('lugaw-tokwa', 'Lugaw with tokwa', 'Rice porridge with fried tofu', 'b', 330, 14, 48, 9, 2, 1, 700, 35, ['Rice', 'Tokwa', 'Ginger', 'Soy sauce']),
+    D('oatmeal', 'Oatmeal with saging', 'Oats, 1 banana, milk', 'b', 300, 9, 52, 6, 6, 20, 90, 30, ['Oats', 'Saging', 'Milk']),
+    D('sardinas', 'Sardinas with rice and egg', 'Canned sardines, 1 cup rice, egg', 'b', 520, 24, 58, 21, 2, 1, 900, 50, ['Sardines', 'Rice', 'Egg']),
+    D('kamote-saging', 'Nilagang kamote at saging', 'Boiled sweet potato and banana', 'bs', 260, 3, 62, 1, 7, 22, 35, 25, ['Kamote', 'Saging']),
 
-    { id: 'chicken-adobo', n: 'Chicken adobo', d: 'Chicken adobo, 1 cup rice', slots: ['l', 'd'], kcal: 560, p: 34, price: 75, ing: ['Chicken', 'Rice', 'Soy sauce', 'Vinegar', 'Garlic'] },
-    { id: 'pork-adobo', n: 'Pork adobo', d: 'Pork adobo, 1 cup rice', slots: ['l', 'd'], kcal: 680, p: 30, price: 80, ing: ['Pork', 'Rice', 'Soy sauce', 'Vinegar', 'Garlic'] },
-    { id: 'sinigang-baboy', n: 'Sinigang na baboy', d: 'Sour pork soup with vegetables, 1 cup rice', slots: ['l', 'd'], kcal: 600, p: 30, price: 95, ing: ['Pork', 'Rice', 'Kangkong', 'Labanos', 'Sinigang mix'] },
-    { id: 'sinigang-hipon', n: 'Sinigang na hipon', d: 'Sour shrimp soup, 1 cup rice', slots: ['l', 'd'], kcal: 450, p: 28, price: 110, ing: ['Hipon', 'Rice', 'Kangkong', 'Sinigang mix'] },
-    { id: 'tinola', n: 'Tinolang manok', d: 'Chicken ginger soup with sayote, 1 cup rice', slots: ['l', 'd'], kcal: 480, p: 34, price: 80, ing: ['Chicken', 'Rice', 'Sayote', 'Dahon ng sili', 'Ginger'] },
-    { id: 'nilaga', n: 'Nilagang baka', d: 'Beef soup with potato and cabbage, 1 cup rice', slots: ['l', 'd'], kcal: 620, p: 36, price: 110, ing: ['Beef', 'Rice', 'Patatas', 'Repolyo', 'Pechay'] },
-    { id: 'pinakbet', n: 'Pinakbet', d: 'Mixed vegetables with bagoong, 1 cup rice', slots: ['l', 'd'], kcal: 380, p: 9, price: 50, ing: ['Rice', 'Kalabasa', 'Sitaw', 'Talong', 'Ampalaya', 'Bagoong'] },
-    { id: 'monggo', n: 'Ginisang monggo', d: 'Mung bean stew with malunggay, 1 cup rice', slots: ['l', 'd'], kcal: 420, p: 18, price: 45, ing: ['Monggo', 'Rice', 'Malunggay', 'Garlic'] },
-    { id: 'gata-kalabasa', n: 'Ginataang kalabasa at sitaw', d: 'Squash and long beans in coconut milk, 1 cup rice', slots: ['l', 'd'], kcal: 460, p: 10, price: 45, ing: ['Kalabasa', 'Sitaw', 'Gata', 'Rice'] },
-    { id: 'daing', n: 'Daing na bangus', d: 'Marinated fried milkfish, 1 cup rice', slots: ['l', 'd'], kcal: 560, p: 30, price: 90, ing: ['Bangus', 'Rice', 'Vinegar', 'Garlic'] },
-    { id: 'liempo', n: 'Inihaw na liempo', d: 'Grilled pork belly, 1 cup rice, atchara', slots: ['l', 'd'], kcal: 780, p: 30, price: 110, ing: ['Pork belly', 'Rice', 'Atchara'] },
-    { id: 'kare-kare', n: 'Kare-kare', d: 'Beef in peanut sauce with vegetables, 1 cup rice', slots: ['l', 'd'], kcal: 750, p: 34, price: 140, ing: ['Beef', 'Rice', 'Peanut sauce', 'Pechay', 'Talong', 'Bagoong'] },
-    { id: 'bicol-express', n: 'Bicol express', d: 'Pork in coconut milk and chili, 1 cup rice', slots: ['l', 'd'], kcal: 720, p: 28, price: 100, ing: ['Pork', 'Gata', 'Sili', 'Rice'] },
-    { id: 'inasal', n: 'Chicken inasal', d: 'Grilled chicken, 1 cup rice', slots: ['l', 'd'], kcal: 620, p: 36, price: 120, ing: ['Chicken', 'Rice', 'Calamansi'] },
-    { id: 'tilapia', n: 'Prito na tilapia', d: 'Fried tilapia, 1 cup rice, tomato', slots: ['l', 'd'], kcal: 520, p: 34, price: 80, ing: ['Tilapia', 'Rice', 'Kamatis'] },
-    { id: 'tortang-talong', n: 'Tortang talong', d: 'Eggplant omelet, 1 cup rice', slots: ['l', 'd'], kcal: 480, p: 14, price: 50, ing: ['Talong', 'Egg', 'Rice'] },
-    { id: 'menudo', n: 'Menudo', d: 'Pork and potato stew, 1 cup rice', slots: ['l', 'd'], kcal: 650, p: 28, price: 90, ing: ['Pork', 'Rice', 'Patatas', 'Carrot'] },
-    { id: 'afritada', n: 'Afritada', d: 'Chicken in tomato sauce, 1 cup rice', slots: ['l', 'd'], kcal: 600, p: 30, price: 85, ing: ['Chicken', 'Rice', 'Patatas', 'Carrot', 'Tomato sauce'] },
-    { id: 'chopsuey', n: 'Chopsuey', d: 'Stir-fried vegetables with chicken, 1 cup rice', slots: ['l', 'd'], kcal: 420, p: 16, price: 60, ing: ['Rice', 'Mixed vegetables', 'Chicken'] },
-    { id: 'paksiw', n: 'Paksiw na isda', d: 'Fish stewed in vinegar, 1 cup rice', slots: ['l', 'd'], kcal: 440, p: 26, price: 60, ing: ['Isda', 'Rice', 'Vinegar', 'Ampalaya'] },
-    { id: 'pancit-canton', n: 'Pancit canton', d: '1 plate with vegetables', slots: ['l', 'd'], kcal: 480, p: 12, price: 40, ing: ['Pancit canton', 'Repolyo', 'Carrot'] },
+    D('chicken-adobo', 'Chicken adobo', 'Chicken adobo, 1 cup rice', 'ld', 560, 34, 60, 20, 2, 3, 1300, 75, ['Chicken', 'Rice', 'Soy sauce', 'Vinegar', 'Garlic']),
+    D('pork-adobo', 'Pork adobo', 'Pork adobo, 1 cup rice', 'ld', 680, 30, 60, 34, 2, 3, 1300, 80, ['Pork', 'Rice', 'Soy sauce', 'Vinegar', 'Garlic']),
+    D('sinigang-baboy', 'Sinigang na baboy', 'Sour pork soup with vegetables, 1 cup rice', 'ld', 600, 30, 62, 26, 4, 4, 1200, 95, ['Pork', 'Rice', 'Kangkong', 'Labanos', 'Sinigang mix']),
+    D('sinigang-hipon', 'Sinigang na hipon', 'Sour shrimp soup, 1 cup rice', 'ld', 450, 28, 60, 10, 4, 4, 1200, 110, ['Hipon', 'Rice', 'Kangkong', 'Sinigang mix']),
+    D('tinola', 'Tinolang manok', 'Chicken ginger soup with sayote, 1 cup rice', 'ld', 480, 34, 58, 12, 3, 3, 1000, 80, ['Chicken', 'Rice', 'Sayote', 'Dahon ng sili', 'Ginger']),
+    D('nilaga', 'Nilagang baka', 'Beef soup with potato and cabbage, 1 cup rice', 'ld', 620, 36, 64, 24, 5, 4, 900, 110, ['Beef', 'Rice', 'Patatas', 'Repolyo', 'Pechay']),
+    D('pinakbet', 'Pinakbet', 'Mixed vegetables with bagoong, 1 cup rice', 'ld', 380, 9, 70, 7, 8, 8, 1000, 50, ['Rice', 'Kalabasa', 'Sitaw', 'Talong', 'Ampalaya', 'Bagoong']),
+    D('monggo', 'Ginisang monggo', 'Mung bean stew with malunggay, 1 cup rice', 'ld', 420, 18, 70, 8, 9, 4, 700, 45, ['Monggo', 'Rice', 'Malunggay', 'Garlic']),
+    D('gata-kalabasa', 'Ginataang kalabasa at sitaw', 'Squash and long beans in coconut milk, 1 cup rice', 'ld', 460, 10, 66, 17, 6, 8, 500, 45, ['Kalabasa', 'Sitaw', 'Gata', 'Rice']),
+    D('laing-veg', 'Laing (vegetable version)', 'Taro leaves in coconut milk and chili, 1 cup rice', 'ld', 520, 8, 62, 26, 8, 4, 500, 55, ['Gabi', 'Gata', 'Sili', 'Rice']),
+    D('ginisang-gulay', 'Ginisang gulay with tokwa', 'Sauteed vegetables and tofu, 1 cup rice', 'ld', 430, 18, 58, 14, 6, 6, 900, 55, ['Rice', 'Tokwa', 'Mixed vegetables', 'Garlic', 'Soy sauce']),
+    D('daing', 'Daing na bangus', 'Marinated fried milkfish, 1 cup rice', 'ld', 560, 30, 58, 22, 2, 2, 1100, 90, ['Bangus', 'Rice', 'Vinegar', 'Garlic']),
+    D('liempo', 'Inihaw na liempo', 'Grilled pork belly, 1 cup rice, atchara', 'ld', 780, 30, 60, 45, 3, 6, 1000, 110, ['Pork belly', 'Rice', 'Atchara']),
+    D('kare-kare', 'Kare-kare', 'Beef in peanut sauce with vegetables, 1 cup rice', 'ld', 750, 34, 62, 39, 6, 6, 1300, 140, ['Beef', 'Rice', 'Peanut sauce', 'Pechay', 'Talong', 'Bagoong']),
+    D('bicol-express', 'Bicol express', 'Pork in coconut milk and chili, 1 cup rice', 'ld', 720, 28, 62, 40, 4, 4, 1000, 100, ['Pork', 'Gata', 'Sili', 'Rice']),
+    D('inasal', 'Chicken inasal', 'Grilled chicken, 1 cup rice', 'ld', 620, 36, 66, 22, 2, 3, 900, 120, ['Chicken', 'Rice', 'Calamansi']),
+    D('tilapia', 'Prito na tilapia', 'Fried tilapia, 1 cup rice, tomato', 'ld', 520, 34, 58, 16, 2, 2, 800, 80, ['Tilapia', 'Rice', 'Kamatis']),
+    D('tortang-talong', 'Tortang talong', 'Eggplant omelet, 1 cup rice', 'ld', 480, 14, 62, 19, 5, 5, 600, 50, ['Talong', 'Egg', 'Rice']),
+    D('menudo', 'Menudo', 'Pork and potato stew, 1 cup rice', 'ld', 650, 28, 66, 28, 5, 6, 1100, 90, ['Pork', 'Rice', 'Patatas', 'Carrot']),
+    D('afritada', 'Afritada', 'Chicken in tomato sauce, 1 cup rice', 'ld', 600, 30, 64, 24, 4, 7, 1000, 85, ['Chicken', 'Rice', 'Patatas', 'Carrot', 'Tomato sauce']),
+    D('chopsuey', 'Chopsuey', 'Stir-fried vegetables with chicken, 1 cup rice', 'ld', 420, 16, 62, 12, 5, 6, 900, 60, ['Rice', 'Mixed vegetables', 'Chicken']),
+    D('paksiw', 'Paksiw na isda', 'Fish stewed in vinegar, 1 cup rice', 'ld', 440, 26, 58, 12, 3, 2, 800, 60, ['Isda', 'Rice', 'Vinegar', 'Ampalaya']),
+    D('pancit-canton', 'Pancit canton', '1 plate with vegetables', 'ld', 480, 12, 72, 16, 4, 4, 1100, 40, ['Pancit canton', 'Repolyo', 'Carrot']),
 
-    { id: 'banana-cue', n: 'Banana cue', d: '1 stick', slots: ['s'], kcal: 250, p: 2, price: 15, ing: ['Saging na saba', 'Asukal'] },
-    { id: 'turon', n: 'Turon', d: '1 piece', slots: ['s'], kcal: 240, p: 3, price: 15, ing: ['Saging na saba', 'Lumpia wrapper', 'Asukal'] },
-    { id: 'kwek-kwek', n: 'Kwek-kwek', d: '5 pieces with sauce', slots: ['s'], kcal: 300, p: 12, price: 30, ing: ['Itlog ng pugo', 'Harina'] },
-    { id: 'nilagang-saging', n: 'Nilagang saging na saba', d: '2 boiled bananas', slots: ['s'], kcal: 180, p: 2, price: 12, ing: ['Saging na saba'] },
-    { id: 'pandesal-2', n: 'Pandesal', d: '2 pieces', slots: ['s'], kcal: 160, p: 5, price: 10, ing: ['Pandesal'] },
-    { id: 'taho', n: 'Taho', d: 'Small cup', slots: ['s'], kcal: 180, p: 7, price: 20, ing: ['Taho'] },
-    { id: 'kamote-itlog', n: 'Nilagang kamote at itlog', d: 'Boiled sweet potato and egg', slots: ['s'], kcal: 220, p: 8, price: 20, ing: ['Kamote', 'Egg'] },
-    { id: 'mani', n: 'Mani', d: 'Small pack of peanuts', slots: ['s'], kcal: 160, p: 7, price: 15, ing: ['Mani'] },
-    { id: 'mangga', n: 'Hinog na mangga', d: '1 ripe mango', slots: ['s'], kcal: 140, p: 1, price: 30, ing: ['Mangga'] }
+    D('banana-cue', 'Banana cue', '1 stick', 's', 250, 2, 46, 7, 3, 30, 10, 15, ['Saging na saba', 'Asukal']),
+    D('turon', 'Turon', '1 piece', 's', 240, 3, 42, 7, 3, 22, 20, 15, ['Saging na saba', 'Lumpia wrapper', 'Asukal']),
+    D('kwek-kwek', 'Kwek-kwek', '5 pieces with sauce', 's', 300, 12, 22, 18, 1, 1, 450, 30, ['Itlog ng pugo', 'Harina']),
+    D('nilagang-saging', 'Nilagang saging na saba', '2 boiled bananas', 's', 180, 2, 44, 0, 4, 24, 2, 12, ['Saging na saba']),
+    D('pandesal-2', 'Pandesal', '2 pieces', 's', 160, 5, 30, 2, 1, 3, 300, 10, ['Pandesal']),
+    D('taho', 'Taho', 'Small cup', 's', 180, 7, 28, 4, 1, 22, 20, 20, ['Taho']),
+    D('kamote-itlog', 'Nilagang kamote at itlog', 'Boiled sweet potato and egg', 's', 220, 9, 38, 5, 5, 9, 90, 20, ['Kamote', 'Egg']),
+    D('mani', 'Mani', 'Small pack of peanuts', 's', 160, 7, 5, 13, 2, 1, 200, 15, ['Mani']),
+    D('mangga', 'Hinog na mangga', '1 ripe mango', 's', 140, 1, 35, 0, 3, 32, 2, 30, ['Mangga'])
   ];
-  var DISH = {}; var BY_SLOT = { b: [], l: [], d: [], s: [] };
+  var DISH = {}, BY_SLOT = { b: [], l: [], d: [], s: [] };
   DISHES.forEach(function (x) { DISH[x.id] = x; x.slots.forEach(function (s) { BY_SLOT[s].push(x); }); });
 
-  // Food preferences. A dish is allowed when none of its ingredients breaks a chosen rule.
-  var PORK = ['Pork', 'Pork belly', 'Longganisa'];
-  var MEAT_FISH = ['Pork', 'Pork belly', 'Longganisa', 'Beef', 'Chicken', 'Hipon', 'Bangus', 'Tilapia', 'Isda', 'Tuyo', 'Sardines', 'Bagoong'];
-  var SLOT_NAME = { b: 'breakfast', l: 'lunch and dinner', d: 'lunch and dinner', s: 'snack' };
-  function defaultDiet() { return { veg: false, noPork: false, noBeef: false, noShellfish: false, noPeanut: false }; }
-  function allowed(d) {
-    var f = S.diet || defaultDiet();
-    return d.ing.every(function (n) {
-      if (f.veg && MEAT_FISH.indexOf(n) >= 0) return false;
-      if (f.noPork && PORK.indexOf(n) >= 0) return false;
-      if (f.noBeef && n === 'Beef') return false;
-      if (f.noShellfish && n === 'Hipon') return false;
-      if (f.noPeanut && (n === 'Mani' || n === 'Peanut sauce')) return false;
-      return true;
-    });
+  // Quick add-ons (rough estimates). Counts can go up or down; "Less rice" subtracts.
+  function M(id, n, u, kcal, p, c, f, fi, su, na, price, ing) {
+    return { id: id, n: n, u: u, kcal: kcal, p: p, c: c, f: f, fi: fi, su: su, na: na, price: price, ing: ing };
   }
+  var MODS = [
+    M('rice+', 'Extra rice', '+ 1/2 cup', 103, 2, 22, 0, 0, 0, 1, 6, []),
+    M('rice-', 'Less rice', '- 1/2 cup', -103, -2, -22, 0, 0, 0, -1, -6, []),
+    M('egg', 'Fried egg', '1 egg', 90, 6, 0.4, 7, 0, 0.2, 95, 10, ['Egg']),
+    M('oil', 'Cooking oil', '1 tbsp', 120, 0, 0, 14, 0, 0, 0, 2, []),
+    M('honey', 'Honey', '1 tbsp', 64, 0, 17, 0, 0, 17, 1, 8, ['Honey']),
+    M('sugar', 'Sugar', '1 tsp', 16, 0, 4, 0, 0, 4, 0, 1, []),
+    M('gata', 'Coconut milk (gata)', '1/4 cup', 120, 1, 3, 12, 0, 2, 8, 8, ['Gata']),
+    M('butter', 'Butter', '1 tbsp', 100, 0, 0, 11, 0, 0, 90, 4, ['Milk']),
+    M('veg', 'Extra vegetables', '1/2 cup', 25, 1, 5, 0, 2, 2, 20, 10, []),
+    M('patis', 'Fish sauce (patis)', '1 tbsp', 10, 1, 1, 0, 0, 1, 1400, 1, ['Isda']),
+    M('toyo', 'Soy sauce (toyo)', '1 tbsp', 9, 1, 1, 0, 0, 0, 900, 1, ['Soy sauce'])
+  ];
+  var MOD = {}; MODS.forEach(function (m) { MOD[m.id] = m; });
+
+  // Ingredients for the recipe builder. Per 100 g: kcal, protein, carbs, fat, fiber, sugar, sodium (mg). Rough estimates.
+  function I(id, n, u, g, kcal, p, c, f, fi, su, na, tag) {
+    return { id: id, n: n, u: u, g: g, v: [kcal, p, c, f, fi, su, na], tag: tag };
+  }
+  var INGS = [
+    I('rice', 'Rice, cooked', 'cup', 158, 130, 2.7, 28, 0.3, 0.4, 0.1, 1, 'Rice'),
+    I('chicken', 'Chicken (raw, with skin)', '100 g', 100, 215, 16.7, 0, 15.9, 0, 0, 84, 'Chicken'),
+    I('pork', 'Pork shoulder (raw)', '100 g', 100, 250, 17, 0, 20, 0, 0, 60, 'Pork'),
+    I('porkbelly', 'Pork belly (raw)', '100 g', 100, 518, 9.3, 0, 53, 0, 0, 32, 'Pork belly'),
+    I('beef', 'Beef (raw)', '100 g', 100, 200, 19, 0, 13, 0, 0, 60, 'Beef'),
+    I('bangus', 'Bangus (raw)', '100 g', 100, 148, 20.5, 0, 6.7, 0, 0, 59, 'Bangus'),
+    I('tilapia', 'Tilapia (raw)', '100 g', 100, 96, 20, 0, 1.7, 0, 0, 52, 'Tilapia'),
+    I('shrimp', 'Shrimp / hipon (raw)', '100 g', 100, 90, 20, 0.2, 0.6, 0, 0, 120, 'Hipon'),
+    I('egg', 'Egg', 'piece', 50, 143, 12.6, 0.7, 9.5, 0, 0.4, 142, 'Egg'),
+    I('tofu', 'Tofu (tokwa)', '100 g', 100, 76, 8, 1.9, 4.8, 0.3, 0.6, 7, 'Tokwa'),
+    I('garlic', 'Garlic', 'clove', 3, 149, 6.4, 33, 0.5, 2.1, 1, 17, 'Garlic'),
+    I('onion', 'Onion', 'piece', 110, 40, 1.1, 9.3, 0.1, 1.7, 4.2, 4, ''),
+    I('tomato', 'Tomato', 'piece', 120, 18, 0.9, 3.9, 0.2, 1.2, 2.6, 5, 'Kamatis'),
+    I('potato', 'Potato', 'piece', 170, 77, 2, 17, 0.1, 2.2, 0.8, 6, 'Patatas'),
+    I('carrot', 'Carrot', 'piece', 70, 41, 0.9, 10, 0.2, 2.8, 4.7, 69, 'Carrot'),
+    I('kangkong', 'Kangkong', 'cup', 50, 19, 2.6, 3.1, 0.2, 2.1, 0, 113, 'Kangkong'),
+    I('eggplant', 'Eggplant (talong)', 'piece', 120, 25, 1, 6, 0.2, 3, 3.5, 2, 'Talong'),
+    I('squash', 'Squash (kalabasa), cubed', 'cup', 116, 26, 1, 6.5, 0.1, 0.5, 2.8, 1, 'Kalabasa'),
+    I('sitaw', 'String beans (sitaw)', 'cup', 100, 47, 2.8, 8.4, 0.4, 3.2, 3.4, 6, 'Sitaw'),
+    I('monggo', 'Mung beans, cooked', 'cup', 202, 105, 7, 19, 0.4, 7.6, 2, 2, 'Monggo'),
+    I('cabbage', 'Cabbage (repolyo)', 'cup', 70, 25, 1.3, 6, 0.1, 2.5, 3.2, 18, 'Repolyo'),
+    I('pechay', 'Pechay', 'cup', 70, 13, 1.5, 2.2, 0.2, 1, 1.2, 65, 'Pechay'),
+    I('malunggay', 'Malunggay leaves', 'cup', 21, 64, 9.4, 8.3, 1.4, 2, 0, 9, 'Malunggay'),
+    I('chili', 'Chili (sili)', 'piece', 10, 40, 2, 9, 0.4, 1.5, 5, 9, 'Sili'),
+    I('gata', 'Coconut milk (gata)', 'cup', 240, 197, 2, 3, 21, 0, 2, 13, 'Gata'),
+    I('soy', 'Soy sauce (toyo)', 'tbsp', 16, 53, 8, 4.9, 0.6, 0.8, 0.4, 5493, 'Soy sauce'),
+    I('vinegar', 'Vinegar (suka)', 'tbsp', 15, 20, 0, 0.9, 0, 0, 0.4, 2, 'Vinegar'),
+    I('patis', 'Fish sauce (patis)', 'tbsp', 18, 35, 5, 3.6, 0, 0, 3.6, 7851, 'Isda'),
+    I('sugar', 'Sugar', 'tsp', 4, 387, 0, 100, 0, 0, 100, 1, ''),
+    I('honey', 'Honey', 'tbsp', 21, 304, 0.3, 82, 0, 0.2, 82, 4, 'Honey'),
+    I('noodles', 'Pancit canton noodles (dry)', '100 g', 100, 360, 11, 70, 3, 3, 3, 450, 'Pancit canton'),
+    I('pandesal', 'Pandesal', 'piece', 40, 290, 9, 55, 3, 2, 6, 500, 'Pandesal'),
+    I('saba', 'Saba banana', 'piece', 100, 122, 1.3, 32, 0.4, 2.3, 17, 1, 'Saging na saba'),
+    I('peanuts', 'Peanuts (mani)', '1/4 cup', 37, 567, 26, 16, 49, 8.5, 4, 18, 'Mani'),
+    I('milk', 'Milk', 'cup', 244, 61, 3.2, 4.8, 3.3, 0, 5, 43, 'Milk')
+  ];
+  var ING = {}; INGS.forEach(function (x) { ING[x.id] = x; });
+  var METHODS = [
+    { id: 'boil', n: 'Boiled, stewed or steamed', oil: 0 },
+    { id: 'ginisa', n: 'Sauteed (ginisa)', oil: 2 },
+    { id: 'pan', n: 'Pan-fried', oil: 3 },
+    { id: 'deep', n: 'Deep-fried (oil absorbed)', oil: 5 },
+    { id: 'grill', n: 'Grilled or roasted', oil: 0 }
+  ];
+
+  // ======== PREFERENCES ========
+  var G = {
+    pork: ['Pork', 'Pork belly', 'Longganisa'], beef: ['Beef'], chicken: ['Chicken'],
+    fish: ['Bangus', 'Tilapia', 'Isda', 'Tuyo', 'Sardines', 'Bagoong'], shell: ['Hipon', 'Bagoong'],
+    egg: ['Egg', 'Itlog ng pugo'], milk: ['Milk'], soy: ['Soy sauce', 'Taho', 'Tokwa'],
+    gluten: ['Pandesal', 'Pancit canton', 'Lumpia wrapper', 'Harina', 'Soy sauce', 'Oats'],
+    peanut: ['Mani', 'Peanut sauce'], gata: ['Gata'], spicy: ['Sili'], honey: ['Honey']
+  };
+  G.meat = G.pork.concat(G.beef, G.chicken);
+  function has(ing, list) { return ing.some(function (n) { return list.indexOf(n) >= 0; }); }
+  function defaultDiet() {
+    return { style: 'any', noPork: false, noBeef: false, noChicken: false, noShellfish: false, noFish: false, noPeanut: false, noEgg: false, noMilk: false, noSoy: false, noGluten: false, noGata: false, noSpicy: false, lowSodium: false };
+  }
+  // Returns a list of short reasons a food breaks the chosen preferences (empty means fine).
+  function conflicts(ing, na) {
+    var f = S.diet, r = [];
+    function add(t) { if (r.indexOf(t) < 0) r.push(t); }
+    if (f.style === 'pesc' && has(ing, G.meat)) add('meat');
+    if ((f.style === 'veg' || f.style === 'vegan') && (has(ing, G.meat) || has(ing, G.fish) || has(ing, G.shell))) add('meat or fish');
+    if (f.style === 'vegan' && (has(ing, G.egg) || has(ing, G.milk) || has(ing, G.honey))) add('eggs, dairy or honey');
+    if (f.noPork && has(ing, G.pork)) add('pork');
+    if (f.noBeef && has(ing, G.beef)) add('beef');
+    if (f.noChicken && has(ing, G.chicken)) add('chicken');
+    if (f.noShellfish && has(ing, G.shell)) add('shellfish');
+    if (f.noFish && has(ing, G.fish)) add('fish');
+    if (f.noPeanut && has(ing, G.peanut)) add('peanuts');
+    if (f.noEgg && has(ing, G.egg)) add('eggs');
+    if (f.noMilk && has(ing, G.milk)) add('dairy');
+    if (f.noSoy && has(ing, G.soy)) add('soy');
+    if (f.noGluten && has(ing, G.gluten)) add('gluten');
+    if (f.noGata && has(ing, G.gata)) add('coconut milk');
+    if (f.noSpicy && has(ing, G.spicy)) add('chili');
+    if (f.lowSodium && na > 1000) add('high sodium');
+    return r;
+  }
+  function allowed(d) { return conflicts(d.ing, d.na).length === 0; }
   function poolFor(k) { return BY_SLOT[k].filter(allowed); }
+  var SLOT_NAME = { b: 'breakfast', l: 'lunch and dinner', d: 'lunch and dinner', s: 'snack' };
   function dietError() {
     for (var i = 0; i < SLOTS.length; i++) {
       var k = SLOTS[i][0];
@@ -281,11 +548,12 @@ footer { font-size: 0.82rem; color: var(--muted); max-width: 80ch; }
     return '';
   }
   function poolNote() {
-    var n = poolFor('l').length;
-    return n < 6 ? '<p class="note warn">Only ' + n + ' lunch and dinner dishes match your preferences, so meals will repeat.</p>' : '';
+    var nb = poolFor('b').length, nl = poolFor('l').length;
+    if (nl < 6 || nb < 4) return '<p class="note warn">Only ' + nb + ' breakfast and ' + nl + ' lunch and dinner dishes match your preferences, so meals will repeat.</p>';
+    return '';
   }
 
-  // ---------- logic ----------
+  // ======== LOGIC ========
   function calcTarget(p) {
     var bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'm' ? 5 : -161);
     var tdee = bmr * p.activity;
@@ -294,12 +562,12 @@ footer { font-size: 0.82rem; color: var(--muted); max-width: 80ch; }
     var raw = Math.round(tdee * adj / 10) * 10;
     return { bmr: Math.round(bmr), tdee: Math.round(tdee), raw: raw, target: Math.max(raw, floor), floored: raw < floor, floor: floor };
   }
-  function validProfile(p, budget) {
-    if (!(p.age >= 18)) return 'This planner is for adults, 18 and over.';
+  function validProfile(p) {
+    if (!(p.age >= 18)) return 'This app is for adults, 18 and over.';
     if (!(p.age <= 80 && p.height >= 120 && p.height <= 220 && p.weight >= 30 && p.weight <= 250)) return 'Check your age, height and weight.';
-    if (!(budget >= 500)) return 'Enter a weekly budget of at least ₱500.';
     return '';
   }
+  function budgetError(b) { return b >= 500 ? '' : 'Enter a weekly food budget of at least ₱500 in the Profile tab.'; }
   function rng(seed) {
     return function () {
       seed |= 0; seed = seed + 0x6D2B79F5 | 0;
@@ -308,13 +576,13 @@ footer { font-size: 0.82rem; color: var(--muted); max-width: 80ch; }
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  function dayTotals(day) {
+  function planTotals(day) {
     var kcal = 0, cost = 0, prot = 0;
     SLOTS.forEach(function (s) { var it = day[s[0]], d = DISH[it.id]; kcal += d.kcal * it.m; cost += d.price * it.m; prot += d.p * it.m; });
     return { kcal: kcal, cost: cost, prot: prot };
   }
   function scoreDay(day, base, used) {
-    var t = dayTotals(day), pen = 0;
+    var t = planTotals(day), pen = 0;
     SLOTS.forEach(function (s) { pen += (used[day[s[0]].id] || 0) * 0.35; });
     if (day.l.id === day.d.id) pen += 2;
     var need = base.weight * 0.8;
@@ -353,7 +621,7 @@ footer { font-size: 0.82rem; color: var(--muted); max-width: 80ch; }
     return days;
   }
   function swapMeal(di, k) {
-    var base = S.base, day = S.plan[di], cur = day[k];
+    var base = S.base, day = S.plan[di];
     var taken = SLOTS.map(function (s) { return day[s[0]].id; });
     var slotT = base.target * SHARE[k], slotB = base.daily * SHARE[k];
     var ranked = poolFor(k).filter(function (d) { return taken.indexOf(d.id) < 0; }).map(function (d) {
@@ -363,194 +631,493 @@ footer { font-size: 0.82rem; color: var(--muted); max-width: 80ch; }
     if (!ranked.length) return;
     var pick = ranked[Math.floor(Math.random() * ranked.length)];
     day[k] = { id: pick.id, m: pick.m };
-    delete S.eaten[di + k];
   }
 
-  // ---------- state ----------
+  // Nutrition helpers
+  function zero() { var o = {}; ALLK.forEach(function (k) { o[k] = 0; }); return o; }
+  function recipePerServing(r) {
+    var t = zero(), serv = Math.max(1, r.servings || 1), tags = [], sodium;
+    (r.items || []).forEach(function (it) {
+      var g = ING[it.ing]; if (!g || !(it.q > 0)) return;
+      var factor = it.q * g.g / 100;
+      NK.forEach(function (k, i) { t[k] += g.v[i] * factor; });
+      if (g.tag && tags.indexOf(g.tag) < 0) tags.push(g.tag);
+    });
+    var oil = r.oil > 0 ? r.oil : 0;
+    t.kcal += 120 * oil; t.f += 14 * oil;
+    if (r.cost > 0) t.price = r.cost;
+    ALLK.forEach(function (k) { t[k] = t[k] / serv; });
+    t.ing = tags;
+    return t;
+  }
+  function baseOf(e) {
+    if (e.kind === 'dish') {
+      var d = DISH[e.ref]; if (!d) return zero();
+      var o = zero(); ALLK.forEach(function (k) { o[k] = d[k === 'price' ? 'price' : k] || 0; }); return o;
+    }
+    return e.snap || zero();
+  }
+  function entryNutri(e) {
+    var b = baseOf(e), t = zero();
+    ALLK.forEach(function (k) { t[k] = (b[k] || 0) * e.size; });
+    MODS.forEach(function (m) {
+      var n = (e.mods && e.mods[m.id]) || 0; if (!n) return;
+      ALLK.forEach(function (k) { t[k] += m[k] * n; });
+    });
+    return t;
+  }
+  function entryName(e) { return e.kind === 'dish' ? (DISH[e.ref] ? DISH[e.ref].n : 'Unknown dish') : (e.name || 'Food'); }
+  function entryDesc(e) {
+    if (e.kind === 'dish') return DISH[e.ref] ? DISH[e.ref].d : '';
+    return e.kind === 'recipe' ? 'My recipe, one serving' : 'Your own entry';
+  }
+  function dayTotals(date) {
+    var t = zero(), n = 0;
+    (S.log[date] || []).forEach(function (e) { var x = entryNutri(e); ALLK.forEach(function (k) { t[k] += x[k]; }); n++; });
+    t.n = n; return t;
+  }
+
+  // ======== STATE ========
   function fresh() {
-    return { profile: { sex: 'f', age: 28, height: 160, weight: 60, activity: 1.375, goal: 'lose' }, budget: 2800, seed: 7, plan: null, base: null, built: '', eaten: {}, extras: {}, diet: defaultDiet() };
+    return { profile: { sex: 'f', age: 28, height: 160, weight: 60, activity: 1.375, goal: 'lose' }, profileSet: false, budget: 2800, seed: 7,
+      diet: defaultDiet(), log: {}, recipes: [], plan: null, base: null, built: '' };
   }
   var S = fresh();
   try {
     var raw = localStorage.getItem(STORE_KEY);
-    if (raw) { var saved = JSON.parse(raw); if (saved && saved.profile && saved.plan) S = saved; }
+    if (raw) {
+      var saved = JSON.parse(raw);
+      if (saved && saved.profile) {
+        S = Object.assign(fresh(), saved);
+        S.profile = Object.assign(fresh().profile, saved.profile);
+        S.diet = Object.assign(defaultDiet(), saved.diet || {});
+        if (!S.log) S.log = {}; if (!S.recipes) S.recipes = [];
+      }
+    }
   } catch (e) {}
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
   function signature() { return JSON.stringify({ p: S.profile, b: S.budget, d: S.diet }); }
+  function planError() { return validProfile(S.profile) || budgetError(S.budget) || dietError(); }
   function build() {
-    var err = validProfile(S.profile, S.budget) || dietError(); if (err) return;
+    if (planError()) return;
     var t = calcTarget(S.profile);
     S.base = { target: t.target, daily: S.budget / 7, weight: S.profile.weight };
     S.plan = generate(S.base, S.seed);
-    S.built = signature(); S.eaten = {}; S.extras = {};
+    S.built = signature();
   }
-  if (!S.diet) S.diet = defaultDiet();
-  if (!S.plan) build();
 
-  // ---------- rendering ----------
+  // ======== HELPERS ========
   var $ = function (id) { return document.getElementById(id); };
   var peso = function (n) { return '₱' + Math.round(n).toLocaleString('en-US'); };
   var num = function (n) { return Math.round(n).toLocaleString('en-US'); };
-  var FRAC = { 0.75: '¾', 1: '1', 1.25: '1¼', 1.5: '1½', 2: '2' };
+  var dec = function (n) { return (Math.round(n * 10) / 10).toLocaleString('en-US'); };
+  var FRAC = { 0.5: '½', 0.75: '¾', 1: '1', 1.25: '1¼', 1.5: '1½', 2: '2' };
   var servings = function (m) { return FRAC[m] || String(m); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function dateKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function parseKey(k) { var a = k.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
+  function addDays(k, n) { var d = parseKey(k); d.setDate(d.getDate() + n); return dateKey(d); }
+  function weekdayIdx(k) { return (parseKey(k).getDay() + 6) % 7; }
+  function autoMeal() { var h = new Date().getHours(); return h < 10 ? 'b' : (h < 14 ? 'l' : (h < 17 ? 's' : 'd')); }
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast'); el.textContent = msg; el.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('on'); }, 3500);
+  }
 
+  var VIEWS = ['today', 'plan', 'recipes', 'profile'];
+  var UI = { view: 'today', date: dateKey(new Date()), open: null, meal: autoMeal(), query: '', focus: null, rcp: null, delRecipe: null, resetArmed: false, clearArmed: false };
+  var TARGET = null;
+  function targetNow() { return validProfile(S.profile) ? null : calcTarget(S.profile); }
+  function locked() { return !(S.profile.age >= 18); }
+
+  // ======== FORMS ========
   function readForm() {
     var p = S.profile;
     p.sex = $('f-sex').value; p.age = parseFloat($('f-age').value); p.height = parseFloat($('f-height').value);
     p.weight = parseFloat($('f-weight').value); p.activity = parseFloat($('f-activity').value); p.goal = $('f-goal').value;
-    S.budget = parseFloat($('f-budget').value);
-    S.diet = { veg: $('d-veg').checked, noPork: $('d-noPork').checked, noBeef: $('d-noBeef').checked, noShellfish: $('d-noShellfish').checked, noPeanut: $('d-noPeanut').checked };
+    S.budget = parseFloat($('f-budget').value) || 0;
+    S.profileSet = true;
+    var d = S.diet;
+    d.style = $('d-style').value;
+    ['noPork', 'noBeef', 'noChicken', 'noShellfish', 'noFish', 'noPeanut', 'noEgg', 'noMilk', 'noSoy', 'noGluten', 'noGata', 'noSpicy', 'lowSodium'].forEach(function (k) { d[k] = $('d-' + k).checked; });
   }
   function fillForm() {
-    var p = S.profile;
+    var p = S.profile, d = S.diet;
     $('f-sex').value = p.sex; $('f-age').value = p.age; $('f-height').value = p.height; $('f-weight').value = p.weight;
     $('f-activity').value = String(p.activity); $('f-goal').value = p.goal; $('f-budget').value = S.budget;
-    var d = S.diet;
-    $('d-veg').checked = !!d.veg; $('d-noPork').checked = !!d.noPork; $('d-noBeef').checked = !!d.noBeef;
-    $('d-noShellfish').checked = !!d.noShellfish; $('d-noPeanut').checked = !!d.noPeanut;
+    $('d-style').value = d.style;
+    ['noPork', 'noBeef', 'noChicken', 'noShellfish', 'noFish', 'noPeanut', 'noEgg', 'noMilk', 'noSoy', 'noGluten', 'noGata', 'noSpicy', 'lowSodium'].forEach(function (k) { $('d-' + k).checked = !!d[k]; });
   }
   var GOALS = { lose: 'Losing slowly (15% below maintenance)', keep: 'Keeping weight (maintenance)', gain: 'Gaining slowly (10% above maintenance)' };
 
+  // ======== RENDER: profile target ========
   function renderTarget() {
-    var err = validProfile(S.profile, S.budget) || dietError(), el = $('target');
-    $('build').disabled = !!err; $('shuffle').disabled = !!err;
+    var err = validProfile(S.profile), el = $('target');
     if (err) { el.innerHTML = '<span class="eyebrow">Daily calories</span><p class="note bad">' + err + '</p>'; return; }
     var t = calcTarget(S.profile), daily = S.budget / 7;
     el.innerHTML = '<span class="eyebrow">Daily calories</span>' +
       '<div class="big">' + num(t.target) + ' <small>kcal</small></div>' +
       '<p class="note">Maintenance is about ' + num(t.tdee) + ' kcal. ' + GOALS[S.profile.goal] + '.</p>' +
-      (t.floored ? '<p class="note warn">Your estimate (' + num(t.raw) + ' kcal) is under the safety floor, so the plan uses ' + num(t.floor) + ' kcal.</p>' : '') +
-      '<span class="eyebrow" style="margin-top:8px">Food budget</span>' +
-      '<div class="big">' + peso(daily) + ' <small>a day</small></div>' + poolNote();
+      (t.floored ? '<p class="note warn">Your estimate (' + num(t.raw) + ' kcal) is under the safety floor, so your target is ' + num(t.floor) + ' kcal.</p>' : '') +
+      (S.budget >= 500 ? '<span class="eyebrow" style="margin-top:8px">Food budget</span><div class="big">' + peso(daily) + ' <small>a day</small></div>' : '<p class="note">Add a weekly budget to see spending totals.</p>') +
+      poolNote();
   }
 
+  // ======== RENDER: today ========
+  function tile(label, value, unit, sub, pct, over) {
+    return '<div class="stat"><span class="eyebrow">' + label + '</span><span class="num">' + value + (unit ? ' <small>' + unit + '</small>' : '') + '</span>' +
+      (pct === null ? '' : '<div class="bar' + (over ? ' over' : '') + '" role="img" aria-label="' + label + ' ' + Math.round(pct) + ' percent of goal"><span style="width:' + Math.min(100, pct) + '%"></span></div>') +
+      '<span class="note">' + sub + '</span></div>';
+  }
   function renderSummary() {
+    var t = dayTotals(UI.date), tg = TARGET ? TARGET.target : null;
+    var cal = t.kcal * 1, kc = Math.max(cal, 0);
+    var split = kc > 0 ? 'Protein ' + Math.round(t.p * 4 / kc * 100) + '% · Carbs ' + Math.round(t.c * 4 / kc * 100) + '% · Fat ' + Math.round(t.f * 9 / kc * 100) + '% of calories' : 'Log a food to see your balance.';
+    var hero;
+    if (tg) {
+      var left = tg - cal, over = cal > tg * 1.05;
+      hero = '<div class="stat hero"><span class="eyebrow">Calories</span><span class="num">' + num(cal) + ' <small>of ' + num(tg) + ' kcal</small></span>' +
+        '<div class="bar' + (over ? ' over' : '') + '" role="img" aria-label="' + num(cal) + ' of ' + num(tg) + ' calories"><span style="width:' + Math.min(100, cal / tg * 100) + '%"></span></div>' +
+        '<span class="note">' + (left >= 0 ? num(left) + ' kcal left today. ' : num(-left) + ' kcal over today. ') + split + '</span></div>';
+    } else {
+      hero = '<div class="stat hero"><span class="eyebrow">Calories</span><span class="num">' + num(cal) + ' <small>kcal</small></span><span class="note">' + split + '</span></div>';
+    }
+    var protGoal = S.profile.weight * 0.8, fiberGoal = tg ? Math.round(tg / 1000 * 14) : 25;
+    var spent = t.price, daily = S.budget >= 500 ? S.budget / 7 : 0;
+    $('day-summary').innerHTML = (S.profileSet ? '' : '<p class="note warn" style="margin-bottom:10px">These targets use a sample profile. Enter your own in the Profile tab.</p>') +
+      '<div class="stats">' + hero +
+      tile('Protein', num(t.p), 'g', 'Aim for about ' + num(protGoal) + ' g or more', t.p / protGoal * 100, false) +
+      tile('Carbs', num(t.c), 'g', 'Rice and bread count here', null) +
+      tile('Fat', num(t.f), 'g', 'Oil and coconut milk add up fast', null) +
+      tile('Fiber', dec(t.fi), 'g', 'Aim for about ' + num(fiberGoal) + ' g', t.fi / fiberGoal * 100, false) +
+      tile('Sugar', num(t.su), 'g', 'All sugars, not only added', null) +
+      tile('Sodium', num(t.na), 'mg', 'WHO suggests under ' + num(SODIUM_LIMIT) + ' mg', t.na / SODIUM_LIMIT * 100, t.na > SODIUM_LIMIT) +
+      tile('Spent', peso(spent), '', daily ? 'Daily budget ' + peso(daily) : 'Add a budget in Profile', daily ? spent / daily * 100 : null, daily && spent > daily) +
+      '</div>';
+  }
+  function reasonPills(rs) { return rs.map(function (r) { return '<span class="pill warn">Has ' + esc(r) + '</span>'; }).join(' '); }
+  function entryHtml(e) {
+    var x = entryNutri(e), open = UI.open === e.id;
+    var modTxt = MODS.filter(function (m) { return e.mods && e.mods[m.id]; }).map(function (m) { return (m.kcal < 0 ? '' : '+ ') + m.n.toLowerCase() + (e.mods[m.id] > 1 ? ' ×' + e.mods[m.id] : ''); }).join(', ');
+    var html = '<div class="entry" data-id="' + e.id + '"><div class="info"><div class="dish">' + esc(entryName(e)) + (e.size !== 1 ? ' <span class="note">× ' + servings(e.size) + '</span>' : '') + '</div>' +
+      '<div class="desc">' + esc(entryDesc(e)) + (modTxt ? ' · ' + esc(modTxt) : '') + '</div></div>' +
+      '<div class="nums">' + num(x.kcal) + ' kcal<span>' + (x.price ? peso(x.price) : '') + '</span></div>' +
+      '<button class="btn small" type="button" id="edit-' + e.id + '" data-act="edit" data-id="' + e.id + '" aria-expanded="' + open + '">' + (open ? 'Close' : 'Edit') + '</button></div>';
+    if (open) {
+      var chips = SIZES.map(function (s) {
+        return '<button class="chip" type="button" id="size-' + e.id + '-' + s + '" data-act="size" data-id="' + e.id + '" data-v="' + s + '" aria-pressed="' + (e.size === s) + '">' + servings(s) + '</button>';
+      }).join('');
+      var ings = e.kind === 'dish' ? DISH[e.ref].ing : (e.snap && e.snap.ing) || [];
+      var mods = MODS.filter(function (m) { return (e.mods && e.mods[m.id]) || conflicts(m.ing, 0).length === 0; }).map(function (m) {
+        var n = (e.mods && e.mods[m.id]) || 0;
+        return '<div class="mod"><span class="name">' + esc(m.n) + ' <small>' + esc(m.u) + '</small></span>' +
+          '<button class="btn small" type="button" id="modm-' + e.id + '-' + m.id + '" data-act="modm" data-id="' + e.id + '" data-m="' + m.id + '" aria-label="Fewer ' + esc(m.n) + '"' + (n ? '' : ' disabled') + '>&minus;</button>' +
+          '<span class="count" aria-live="polite">' + n + '</span>' +
+          '<button class="btn small" type="button" id="modp-' + e.id + '-' + m.id + '" data-act="modp" data-id="' + e.id + '" data-m="' + m.id + '" aria-label="More ' + esc(m.n) + '">+</button></div>';
+      }).join('');
+      var mealSel = '<select class="inp" style="width:auto" data-act="meal" data-id="' + e.id + '" aria-label="Move to meal">' + SLOTS.map(function (s) { return '<option value="' + s[0] + '"' + (e.meal === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>';
+      html += '<div class="editor">' +
+        '<div><div class="lbl" style="margin-bottom:6px">Portion in servings' + (e.kind === 'dish' ? ' (1 serving = ' + esc(DISH[e.ref].d.toLowerCase()) + ')' : '') + '</div><div class="chips" role="group" aria-label="Portion size">' + chips + '</div></div>' +
+        '<div><div class="lbl" style="margin-bottom:6px">Add-ons and changes</div><div class="mods">' + mods + '</div></div>' +
+        '<div class="note">Protein ' + dec(x.p) + ' g · Carbs ' + dec(x.c) + ' g · Fat ' + dec(x.f) + ' g · Fiber ' + dec(x.fi) + ' g · Sugar ' + dec(x.su) + ' g · Sodium ' + num(x.na) + ' mg</div>' +
+        '<div class="actions">' + mealSel + '<button class="btn danger small" type="button" id="rm-' + e.id + '" data-act="remove" data-id="' + e.id + '">Remove</button><button class="btn small" type="button" data-act="done" data-id="' + e.id + '">Done</button></div></div>';
+    }
+    return html;
+  }
+  function renderEntries() {
+    var list = S.log[UI.date] || [];
+    $('clear-day').disabled = !list.length;
+    $('clear-day').textContent = UI.clearArmed ? 'Tap again to clear' : 'Clear this day';
+    $('entries').innerHTML = SLOTS.map(function (s) {
+      var k = s[0], items = list.filter(function (e) { return e.meal === k; });
+      var sum = items.reduce(function (a, e) { return a + entryNutri(e).kcal; }, 0);
+      return '<div class="group"><h3><span>' + (k === 's' ? 'Snacks' : s[1]) + '</span><span class="note">' + (items.length ? num(sum) + ' kcal' : '') + '</span></h3>' +
+        (items.length ? items.map(entryHtml).join('') : '<p class="note empty">Nothing yet. <button class="btn small" type="button" data-act="pickmeal" data-m="' + k + '">Add ' + s[1].toLowerCase() + '</button></p>') + '</div>';
+    }).join('');
+  }
+  function renderFromPlan() {
+    var panel = $('from-plan-panel');
+    if (!S.plan) { panel.hidden = true; return; }
+    var wi = weekdayIdx(UI.date), day = S.plan[wi], list = S.log[UI.date] || [];
+    panel.hidden = false;
+    $('from-plan').innerHTML = '<p class="note" style="margin-bottom:6px">Planned for ' + DAYS[wi] + '. Tap Log when you eat it.</p>' + SLOTS.map(function (s) {
+      var k = s[0], it = day[k], d = DISH[it.id];
+      var done = list.some(function (e) { return e.kind === 'dish' && e.ref === it.id && e.meal === k; });
+      return '<div class="meal"><div class="info"><div class="slot">' + s[1] + '</div><div class="dish">' + esc(d.n) + (it.m !== 1 ? ' <span class="note">× ' + servings(it.m) + '</span>' : '') + '</div></div>' +
+        '<div class="nums">' + num(d.kcal * it.m) + ' kcal<span>' + peso(d.price * it.m) + '</span></div>' +
+        '<button class="btn small" type="button" data-act="plog" data-d="' + wi + '" data-s="' + k + '"' + (done ? ' disabled' : '') + '>' + (done ? 'Logged' : 'Log') + '</button></div>';
+    }).join('');
+  }
+  function renderHistory() {
+    var tg = TARGET ? TARGET.target : null, rows = '', tot = { kcal: 0, p: 0, price: 0, n: 0 };
+    for (var i = 6; i >= 0; i--) {
+      var k = addDays(UI.date, -i), t = dayTotals(k), label = parseKey(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      if (!t.n) { rows += '<tr><td>' + label + '</td><td colspan="5" class="note">Nothing logged</td></tr>'; continue; }
+      tot.kcal += t.kcal; tot.p += t.p; tot.price += t.price; tot.n += t.n;
+      var ratio = tg ? t.kcal / tg : 0, over = tg && ratio > 1.05;
+      var status = !tg ? '' : (over ? '<span class="pill bad">Over</span>' : (ratio >= 0.9 ? '<span class="pill">On target</span>' : '<span class="pill muted">Under</span>'));
+      rows += '<tr><td>' + label + '</td><td>' + t.n + (t.n === 1 ? ' item' : ' items') + '</td><td>' +
+        (tg ? '<div class="bar' + (over ? ' over' : '') + '" role="img" aria-label="' + num(t.kcal) + ' of ' + num(tg) + ' kcal"><span style="width:' + Math.min(100, ratio * 100) + '%"></span></div>' : '') +
+        '<span class="note">' + num(t.kcal) + ' kcal</span></td><td>' + num(t.p) + ' g</td><td>' + (t.price ? peso(t.price) : '') + '</td><td>' + status + '</td></tr>';
+    }
+    $('history').innerHTML = '<table class="tbl"><thead><tr><th>Day</th><th>Logged</th><th>Calories</th><th>Protein</th><th>Spent</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody>' +
+      '<tfoot><tr><td>Total</td><td>' + tot.n + '</td><td>' + num(tot.kcal) + ' kcal</td><td>' + num(tot.p) + ' g</td><td>' + (tot.price ? peso(tot.price) : '') + '</td><td></td></tr></tfoot></table>';
+  }
+  function allFoods() {
+    var out = S.recipes.map(function (r) { var n = recipePerServing(r); return { kind: 'recipe', r: r, n: r.name, d: 'My recipe, one serving', kcal: n.kcal, price: n.price, ing: n.ing, na: n.na }; });
+    DISHES.forEach(function (d) { out.push({ kind: 'dish', d0: d, n: d.n, d: d.d, kcal: d.kcal, price: d.price, ing: d.ing, na: d.na }); });
+    return out;
+  }
+  function renderResults() {
+    var q = UI.query.trim().toLowerCase(), list = allFoods(), shown;
+    if (q) {
+      shown = list.filter(function (x) { return (x.n + ' ' + x.d + ' ' + x.ing.join(' ')).toLowerCase().indexOf(q) >= 0; }).slice(0, 12);
+    } else {
+      var rec = list.filter(function (x) { return x.kind === 'recipe'; });
+      var ok = list.filter(function (x) { return x.kind === 'dish' && x.d0.slots.indexOf(UI.meal) >= 0 && conflicts(x.ing, x.na).length === 0; });
+      shown = rec.concat(ok).slice(0, 8);
+    }
+    $('results').innerHTML = (q ? '' : '<p class="note" style="margin-bottom:4px">Suggestions for ' + SLOT_NAME[UI.meal] + (S.diet.style !== 'any' || Object.keys(S.diet).some(function (k) { return k !== 'style' && S.diet[k]; }) ? ', matching your preferences' : '') + '. Type to search all foods.</p>') +
+      (shown.length ? shown.map(function (x, i) {
+        var rs = conflicts(x.ing, x.na);
+        return '<div class="result"><div class="info"><div class="dish">' + esc(x.n) + (x.kind === 'recipe' ? ' <span class="pill muted">My recipe</span>' : '') + '</div><div class="desc">' + esc(x.d) + '</div>' + (rs.length ? '<div style="margin-top:4px">' + reasonPills(rs) + '</div>' : '') + '</div>' +
+          '<div class="nums">' + num(x.kcal) + ' kcal<span>' + (x.price ? peso(x.price) : '') + '</span></div>' +
+          '<button class="btn small" type="button" data-act="add" data-k="' + x.kind + '" data-ref="' + (x.kind === 'recipe' ? x.r.id : x.d0.id) + '" aria-label="Add ' + esc(x.n) + ' to ' + SLOT_NAME[UI.meal] + '">Add</button></div>';
+      }).join('') : '<p class="note">No match. Try another word, or add your own food below.</p>');
+  }
+  function renderToday() {
+    $('date').value = UI.date;
+    $('date-label').textContent = parseKey(UI.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (UI.date === dateKey(new Date()) ? ' · today' : '');
+    $('add-meal').value = UI.meal;
+    renderSummary(); renderEntries(); renderFromPlan(); renderHistory(); renderResults();
+  }
+
+  // ======== RENDER: plan ========
+  function renderPlanView() {
+    var err = planError();
+    $('plan-msg').innerHTML = err ? '<span class="bad">' + esc(err) + '</span>' : '';
+    $('build').disabled = !!err; $('shuffle').disabled = !!err || !S.plan;
+    if (!S.plan) { $('summary').innerHTML = ''; $('stale').innerHTML = ''; $('plan').innerHTML = ''; $('shop-panel').hidden = true; return; }
     var tot = { kcal: 0, cost: 0, prot: 0 };
-    S.plan.forEach(function (d) { var t = dayTotals(d); tot.kcal += t.kcal; tot.cost += t.cost; tot.prot += t.prot; });
+    S.plan.forEach(function (d) { var t = planTotals(d); tot.kcal += t.kcal; tot.cost += t.cost; tot.prot += t.prot; });
     var budget = S.budget, over = tot.cost > budget, pct = Math.min(100, tot.cost / budget * 100);
     var target = S.base.target, diff = (tot.kcal / 7 - target) / target * 100;
     $('summary').innerHTML = '<div class="stats">' +
       '<div class="stat"><span class="eyebrow">Plan cost this week</span><span class="num">' + peso(tot.cost) + '</span>' +
         '<div class="bar' + (over ? ' over' : '') + '" role="img" aria-label="' + Math.round(pct) + ' percent of budget"><span style="width:' + pct + '%"></span></div>' +
         '<span><span class="pill' + (over ? ' bad' : '') + '">' + (over ? 'Over by ' + peso(tot.cost - budget) : peso(budget - tot.cost) + ' left') + '</span></span></div>' +
-      '<div class="stat"><span class="eyebrow">Average calories a day</span><span class="num">' + num(tot.kcal / 7) + ' kcal</span>' +
+      '<div class="stat"><span class="eyebrow">Average calories a day</span><span class="num">' + num(tot.kcal / 7) + ' <small>kcal</small></span>' +
         '<span class="note">' + (Math.abs(diff) < 0.5 ? 'On target' : Math.abs(diff).toFixed(1) + '% ' + (diff < 0 ? 'under' : 'over') + ' your ' + num(target) + ' kcal target') + '</span></div>' +
-      '<div class="stat"><span class="eyebrow">Average protein a day</span><span class="num">' + num(tot.prot / 7) + ' g</span>' +
-        '<span class="note">Aim for about ' + num(S.base.weight * 0.8) + ' g or more.</span></div>' +
-      '</div>' + (over ? '<p class="note bad" style="margin-top:10px">This plan costs more than your budget. Raise the budget or choose a gentler calorie goal, then rebuild.</p>' : '');
-  }
-
-  function eatenTotals(di) {
-    var day = S.plan[di], r = { kcal: 0, prot: 0, cost: 0, n: 0 };
-    SLOTS.forEach(function (s) {
-      var k = s[0];
-      if (S.eaten[di + k]) { var it = day[k], d = DISH[it.id]; r.kcal += d.kcal * it.m; r.prot += d.p * it.m; r.cost += d.price * it.m; r.n++; }
-    });
-    (S.extras[di] || []).forEach(function (x) { var d = DISH[x.id]; r.kcal += d.kcal * x.m; r.prot += d.p * x.m; r.cost += d.price * x.m; r.n++; });
-    return r;
-  }
-  function eatenKcal(di) { return eatenTotals(di).kcal; }
-
-  function renderLog() {
-    var target = S.base.target, tot = { kcal: 0, prot: 0, cost: 0, n: 0 };
-    var html = DAYS.map(function (name, di) {
-      var e = eatenTotals(di);
-      tot.kcal += e.kcal; tot.prot += e.prot; tot.cost += e.cost; tot.n += e.n;
-      if (!e.n) return '<tr><td>' + name + '</td><td colspan="5" class="note">Nothing logged</td></tr>';
-      var pct = Math.min(100, e.kcal / target * 100), ratio = e.kcal / target, over = ratio > 1.05;
-      var status = over ? '<span class="pill bad">Over</span>' : (ratio >= 0.9 ? '<span class="pill">On target</span>' : '<span class="pill muted">Under</span>');
-      return '<tr><td>' + name + '</td><td>' + e.n + (e.n === 1 ? ' item' : ' items') + '</td>' +
-        '<td><div class="bar' + (over ? ' over' : '') + '" role="img" aria-label="' + num(e.kcal) + ' of ' + num(target) + ' kcal"><span style="width:' + pct + '%"></span></div>' +
-        '<span class="note">' + num(e.kcal) + ' of ' + num(target) + ' kcal</span></td>' +
-        '<td>' + num(e.prot) + ' g</td><td>' + peso(e.cost) + '</td><td>' + status + '</td></tr>';
-    }).join('');
-    $('clear-log').disabled = !tot.n;
-    $('log').innerHTML = '<table class="log-table"><thead><tr><th>Day</th><th>Logged</th><th>Calories</th><th>Protein</th><th>Spent</th><th>Status</th></tr></thead>' +
-      '<tbody>' + html + '</tbody>' +
-      '<tfoot><tr><td>Week</td><td>' + tot.n + (tot.n === 1 ? ' item' : ' items') + '</td><td>' + num(tot.kcal) + ' kcal</td><td>' + num(tot.prot) + ' g</td><td>' + peso(tot.cost) + '</td><td></td></tr></tfoot></table>';
-  }
-  function extraOptions() {
-    return SLOTS.map(function (s) {
-      return '<optgroup label="' + s[1] + '">' + BY_SLOT[s[0]].map(function (d) { return '<option value="' + d.id + '">' + d.n + ' (' + d.kcal + ' kcal)</option>'; }).join('') + '</optgroup>';
-    }).join('');
-  }
-  function renderPlan() {
+      '<div class="stat"><span class="eyebrow">Average protein a day</span><span class="num">' + num(tot.prot / 7) + ' <small>g</small></span>' +
+        '<span class="note">Aim for about ' + num(S.base.weight * 0.8) + ' g or more.</span></div></div>' +
+      (over ? '<p class="note bad" style="margin-top:10px">This plan costs more than your budget. Raise the budget or choose a gentler calorie goal, then rebuild.</p>' : '');
     var stale = S.built !== signature();
-    $('stale').innerHTML = stale ? '<div class="stale"><span>Your numbers changed after this plan was built.</span><button class="btn small" type="button" data-act="rebuild">Rebuild with new numbers</button></div>' : '';
-    var opts = extraOptions();
+    $('stale').innerHTML = stale ? '<div class="stale"><span>Your profile changed after this plan was built.</span><button class="btn small" type="button" data-act="build">Rebuild with new numbers</button></div>' : '';
+    var logDate = UI.date;
     $('plan').innerHTML = S.plan.map(function (day, di) {
-      var t = dayTotals(day), eaten = eatenKcal(di), target = S.base.target, pct = Math.min(100, eaten / target * 100), over = eaten > target * 1.05;
+      var t = planTotals(day);
       var meals = SLOTS.map(function (s) {
-        var k = s[0], it = day[k], d = DISH[it.id], on = !!S.eaten[di + k];
-        return '<div class="meal' + (on ? ' eaten-done' : '') + '">' +
-          '<input class="check" type="checkbox" id="ate-' + di + k + '" data-act="ate" data-d="' + di + '" data-s="' + k + '"' + (on ? ' checked' : '') + ' aria-label="Mark ' + d.n + ' as eaten">' +
-          '<div class="info"><div class="slot">' + s[1] + '</div><div class="dish">' + d.n + (it.m !== 1 ? ' <span class="note">&times; ' + servings(it.m) + '</span>' : '') + '</div><div class="desc">' + d.d + '</div></div>' +
+        var k = s[0], it = day[k], d = DISH[it.id];
+        return '<div class="meal"><div class="info"><div class="slot">' + s[1] + '</div><div class="dish">' + esc(d.n) + (it.m !== 1 ? ' <span class="note">× ' + servings(it.m) + '</span>' : '') + '</div><div class="desc">' + esc(d.d) + '</div></div>' +
           '<div class="nums">' + num(d.kcal * it.m) + ' kcal<span>' + peso(d.price * it.m) + '</span></div>' +
-          '<button class="btn small" type="button" id="swap-' + di + k + '" data-act="swap" data-d="' + di + '" data-s="' + k + '" aria-label="Swap ' + d.n + '">Swap</button></div>';
+          '<div class="btns"><button class="btn small" type="button" id="swap-' + di + k + '" data-act="pswap" data-d="' + di + '" data-s="' + k + '" aria-label="Swap ' + esc(d.n) + '">Swap</button>' +
+          '<button class="btn small" type="button" data-act="plog" data-d="' + di + '" data-s="' + k + '" aria-label="Log ' + esc(d.n) + '">Log it</button></div></div>';
       }).join('');
-      var extras = (S.extras[di] || []).map(function (x, xi) {
-        var d = DISH[x.id];
-        return '<div class="extra-row"><span class="grow">' + d.n + '</span><span class="note">' + num(d.kcal * x.m) + ' kcal</span>' +
-          '<button class="btn small" type="button" data-act="rmextra" data-d="' + di + '" data-x="' + xi + '" aria-label="Remove ' + d.n + '">Remove</button></div>';
-      }).join('');
-      return '<article class="day" aria-label="' + DAYS[di] + '">' +
-        '<div class="day-head"><h3>' + DAYS[di] + '</h3><span class="tot">Plan ' + num(t.kcal) + ' kcal &middot; ' + peso(t.cost) + ' &middot; ' + num(t.prot) + ' g protein</span></div>' +
-        '<div><div class="bar' + (over ? ' over' : '') + '" role="img" aria-label="' + num(eaten) + ' of ' + num(target) + ' kcal eaten"><span style="width:' + pct + '%"></span></div>' +
-        '<p class="note" style="margin-top:4px">Eaten so far: ' + num(eaten) + ' of ' + num(target) + ' kcal</p></div>' +
-        '<div>' + meals + '</div>' +
-        '<div class="extras">' + extras +
-          '<div class="add-row"><select id="extra-' + di + '" aria-label="Add another food for ' + DAYS[di] + '">' + opts + '</select>' +
-          '<button class="btn small" type="button" data-act="addextra" data-d="' + di + '">Add</button></div></div>' +
-        '</article>';
+      return '<article class="day" aria-label="' + DAYS[di] + '"><div class="day-head"><h3>' + DAYS[di] + '</h3><span class="tot">' + num(t.kcal) + ' kcal &middot; ' + peso(t.cost) + ' &middot; ' + num(t.prot) + ' g protein</span></div>' + meals + '</article>';
     }).join('');
-  }
-
-  function renderShop() {
     var count = {};
-    S.plan.forEach(function (day) {
-      SLOTS.forEach(function (s) { DISH[day[s[0]].id].ing.forEach(function (n) { count[n] = (count[n] || 0) + 1; }); });
-    });
+    S.plan.forEach(function (day) { SLOTS.forEach(function (s) { DISH[day[s[0]].id].ing.forEach(function (n) { count[n] = (count[n] || 0) + 1; }); }); });
     var rows = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || a.localeCompare(b); });
-    $('shop').innerHTML = rows.map(function (n) { return '<li><span>' + n + '</span><span>' + count[n] + (count[n] === 1 ? ' meal' : ' meals') + '</span></li>'; }).join('');
+    $('shop-panel').hidden = false;
+    $('shop').innerHTML = rows.map(function (n) { return '<li><span>' + esc(n) + '</span><span>' + count[n] + (count[n] === 1 ? ' meal' : ' meals') + '</span></li>'; }).join('');
     $('shop-note').textContent = rows.length + ' items across 28 meals. Quantities and store prices come later.';
   }
 
-  var focusId = null;
+  // ======== RENDER: recipes ========
+  function renderRecipeList() {
+    var el = $('recipe-list');
+    if (!S.recipes.length) { el.innerHTML = '<p class="note">No recipes yet. Tap New recipe to build your first one.</p>'; return; }
+    el.innerHTML = S.recipes.map(function (r) {
+      var n = recipePerServing(r), arm = UI.delRecipe === r.id;
+      return '<div class="rcard"><div class="info"><div class="dish">' + esc(r.name) + '</div><div class="desc">' + r.servings + ' servings · per serving ' + num(n.kcal) + ' kcal · P ' + dec(n.p) + ' g · C ' + dec(n.c) + ' g · F ' + dec(n.f) + ' g</div></div>' +
+        '<div class="actions"><button class="btn small" type="button" data-act="redit" data-id="' + r.id + '">Edit</button>' +
+        '<button class="btn small danger" type="button" data-act="rdel" data-id="' + r.id + '">' + (arm ? 'Tap again to delete' : 'Delete') + '</button></div></div>';
+    }).join('');
+  }
+  function itemsHtml() {
+    var r = UI.rcp;
+    return r.items.map(function (it, i) {
+      var g = ING[it.ing];
+      return '<div class="irow"><select class="inp" data-f="ing" data-i="' + i + '" aria-label="Ingredient ' + (i + 1) + '">' + INGS.map(function (x) { return '<option value="' + x.id + '"' + (x.id === it.ing ? ' selected' : '') + '>' + esc(x.n) + '</option>'; }).join('') + '</select>' +
+        '<input class="inp" type="number" min="0" step="any" inputmode="decimal" value="' + (it.q || '') + '" data-f="q" data-i="' + i + '" aria-label="Amount of ingredient ' + (i + 1) + '">' +
+        '<button class="btn small danger" type="button" data-act="rrem" data-i="' + i + '" aria-label="Remove ingredient ' + (i + 1) + '">Remove</button>' +
+        '<span class="unit" data-unit="' + i + '">Amount in ' + esc(g.u === '100 g' ? 'units of 100 g' : g.u + (g.u === 'piece' || g.u === 'clove' ? 's' : 's')) + (g.u === 'piece' || g.u === 'clove' ? ' (about ' + g.g + ' g each)' : (g.u === 'cup' || g.u === 'tbsp' || g.u === 'tsp' || g.u === '1/4 cup' ? ' (about ' + g.g + ' g each)' : '')) + '</span></div>';
+    }).join('');
+  }
+  function renderRecipeLive() {
+    var r = UI.rcp; if (!r) return;
+    var n = recipePerServing(r);
+    $('r-result').innerHTML = '<div class="eyebrow">Per serving</div><div class="big" style="font-size:1.8rem">' + num(n.kcal) + ' <small>kcal</small></div>' +
+      '<div class="note">Protein ' + dec(n.p) + ' g · Carbs ' + dec(n.c) + ' g · Fat ' + dec(n.f) + ' g · Fiber ' + dec(n.fi) + ' g · Sugar ' + dec(n.su) + ' g · Sodium ' + num(n.na) + ' mg' + (n.price ? ' · ' + peso(n.price) : '') + '</div>';
+  }
+  function renderRecipeForm() {
+    var f = $('recipe-form');
+    if (!UI.rcp) { f.hidden = true; return; }
+    f.hidden = false;
+    var r = UI.rcp;
+    $('r-name').value = r.name; $('r-serv').value = r.servings; $('r-method').value = r.method; $('r-oil').value = r.oil; $('r-cost').value = r.cost || '';
+    $('r-items').innerHTML = itemsHtml();
+    $('r-msg').textContent = '';
+    renderRecipeLive();
+  }
+  function renderRecipes() { renderRecipeList(); renderRecipeForm(); }
+
+  // ======== VIEW SWITCH + MASTER RENDER ========
+  function show(v) {
+    if (VIEWS.indexOf(v) < 0) v = 'today';
+    UI.view = v;
+    VIEWS.forEach(function (x) { $('v-' + x).hidden = (x !== v) || (locked() && x !== 'profile'); });
+    document.querySelectorAll('.tab').forEach(function (b) { if (b.getAttribute('data-v') === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    $('lock').hidden = !locked();
+    if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) {} }
+  }
   function render() {
-    renderTarget();
-    renderSummary(); renderPlan(); renderLog(); renderShop();
-    if (focusId) { var el = $(focusId); if (el) el.focus(); focusId = null; }
+    TARGET = targetNow();
+    renderTarget(); renderToday(); renderPlanView(); renderRecipeList();
+    show(UI.view);
+    if (UI.focus) { var el = $(UI.focus); if (el && !el.disabled) el.focus(); UI.focus = null; }
     save();
   }
 
-  // ---------- events ----------
+  // ======== ACTIONS ========
+  function addEntry(date, e) { (S.log[date] = S.log[date] || []).push(e); }
+  function findEntry(id) { var l = S.log[UI.date] || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function onClick(e) {
+    var el = e.target.closest ? e.target.closest('[data-act]') : null; if (!el || el.tagName === 'SELECT') return;
+    var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+    if (act !== 'clearday') UI.clearArmed = false;
+    if (act !== 'reset') UI.resetArmed = false;
+    if (act !== 'rdel') UI.delRecipe = null;
+    if (act === 'tab') { UI.view = el.getAttribute('data-v'); render(); window.scrollTo(0, 0); }
+    else if (act === 'prevday') { UI.date = addDays(UI.date, -1); UI.open = null; render(); }
+    else if (act === 'nextday') { UI.date = addDays(UI.date, 1); UI.open = null; render(); }
+    else if (act === 'today') { UI.date = dateKey(new Date()); UI.open = null; render(); }
+    else if (act === 'pickmeal') { UI.meal = el.getAttribute('data-m'); UI.focus = 'q'; render(); }
+    else if (act === 'add') {
+      var kind = el.getAttribute('data-k'), ref = el.getAttribute('data-ref'), ne;
+      if (kind === 'dish') { ne = { id: uid(), meal: UI.meal, kind: 'dish', ref: ref, size: 1, mods: {} }; }
+      else {
+        var r = S.recipes.filter(function (x) { return x.id === ref; })[0]; if (!r) return;
+        var n = recipePerServing(r); ne = { id: uid(), meal: UI.meal, kind: 'recipe', ref: ref, name: r.name, size: 1, mods: {}, snap: n };
+      }
+      addEntry(UI.date, ne); UI.open = ne.id; UI.focus = 'size-' + ne.id + '-1'; render(); toast('Added ' + entryName(ne) + '. Adjust the portion below.');
+    }
+    else if (act === 'edit') { UI.open = UI.open === id ? null : id; UI.focus = 'edit-' + id; render(); }
+    else if (act === 'done') { UI.open = null; UI.focus = 'edit-' + id; render(); }
+    else if (act === 'size') { var en = findEntry(id); if (en) { en.size = parseFloat(el.getAttribute('data-v')); UI.focus = el.id; render(); } }
+    else if (act === 'modp' || act === 'modm') {
+      var en2 = findEntry(id), m = el.getAttribute('data-m'); if (!en2) return;
+      en2.mods = en2.mods || {}; var c = (en2.mods[m] || 0) + (act === 'modp' ? 1 : -1);
+      if (c <= 0) delete en2.mods[m]; else en2.mods[m] = Math.min(c, 9);
+      UI.focus = (act === 'modm' && c <= 0) ? 'modp-' + id + '-' + m : el.id; render();
+    }
+    else if (act === 'remove') {
+      var l = S.log[UI.date] || []; S.log[UI.date] = l.filter(function (x) { return x.id !== id; }); if (!S.log[UI.date].length) delete S.log[UI.date];
+      UI.open = null; UI.focus = 'q'; render(); toast('Removed.');
+    }
+    else if (act === 'clearday') {
+      if (!UI.clearArmed) { UI.clearArmed = true; render(); setTimeout(function () { if (UI.clearArmed) { UI.clearArmed = false; render(); } }, 4000); return; }
+      delete S.log[UI.date]; UI.open = null; UI.clearArmed = false; render();
+    }
+    else if (act === 'build') { build(); render(); }
+    else if (act === 'shuffle') { S.seed += 1; build(); render(); }
+    else if (act === 'pswap') { swapMeal(parseInt(el.getAttribute('data-d'), 10), el.getAttribute('data-s')); UI.focus = el.id; render(); }
+    else if (act === 'plog') {
+      var di = parseInt(el.getAttribute('data-d'), 10), k = el.getAttribute('data-s'), it = S.plan[di][k];
+      addEntry(UI.date, { id: uid(), meal: k, kind: 'dish', ref: it.id, size: it.m, mods: {} });
+      render(); toast('Logged ' + DISH[it.id].n + ' on ' + parseKey(UI.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '.');
+    }
+    else if (act === 'rnew') { UI.rcp = { id: null, name: '', servings: 4, method: 'ginisa', oil: 2, cost: 0, items: [{ ing: 'chicken', q: 5 }] }; renderRecipes(); $('r-name').focus(); }
+    else if (act === 'redit') { var rr = S.recipes.filter(function (x) { return x.id === id; })[0]; if (rr) { UI.rcp = JSON.parse(JSON.stringify(rr)); renderRecipes(); $('r-name').focus(); } }
+    else if (act === 'rdel') {
+      if (UI.delRecipe !== id) { UI.delRecipe = id; renderRecipeList(); return; }
+      S.recipes = S.recipes.filter(function (x) { return x.id !== id; }); UI.delRecipe = null; if (UI.rcp && UI.rcp.id === id) UI.rcp = null; render(); renderRecipes();
+    }
+    else if (act === 'radd') { UI.rcp.items.push({ ing: 'rice', q: 1 }); $('r-items').innerHTML = itemsHtml(); renderRecipeLive(); var ins = $('r-items').querySelectorAll('select'); ins[ins.length - 1].focus(); }
+    else if (act === 'rrem') { UI.rcp.items.splice(parseInt(el.getAttribute('data-i'), 10), 1); $('r-items').innerHTML = itemsHtml(); renderRecipeLive(); }
+    else if (act === 'rcancel') { UI.rcp = null; renderRecipes(); }
+    else if (act === 'rsave') {
+      var rc = UI.rcp, msg = $('r-msg');
+      var usable = rc.items.filter(function (x) { return x.q > 0; });
+      if (!rc.name.trim()) { msg.textContent = 'Give the recipe a name.'; return; }
+      if (!(rc.servings >= 1)) { msg.textContent = 'Enter how many servings it makes.'; return; }
+      if (!usable.length) { msg.textContent = 'Add at least one ingredient with an amount.'; return; }
+      rc.items = usable; rc.name = rc.name.trim();
+      if (rc.id) { S.recipes = S.recipes.map(function (x) { return x.id === rc.id ? rc : x; }); }
+      else { rc.id = 'r' + uid(); S.recipes.push(rc); }
+      UI.rcp = null; render(); renderRecipes(); toast('Recipe saved. Find it when you add food.');
+    }
+    else if (act === 'reset') {
+      if (!UI.resetArmed) { UI.resetArmed = true; $('reset').textContent = 'Tap again to erase everything'; $('reset-msg').textContent = 'This clears your log, recipes, plan and profile.'; setTimeout(function () { UI.resetArmed = false; $('reset').textContent = 'Erase all my data'; $('reset-msg').textContent = ''; }, 4000); return; }
+      S = fresh(); UI.rcp = null; UI.open = null; UI.resetArmed = false; fillForm(); $('reset').textContent = 'Erase all my data'; $('reset-msg').textContent = 'Erased.'; render(); renderRecipes();
+    }
+  }
+
+  // ======== EVENTS ========
+  document.addEventListener('click', onClick);
   $('profile').addEventListener('submit', function (e) { e.preventDefault(); });
-  function onProfile() { readForm(); renderTarget(); renderPlan(); save(); }
+  function onProfile() { readForm(); render(); }
   $('profile').addEventListener('input', onProfile);
   $('profile').addEventListener('change', onProfile);
-  $('build').addEventListener('click', function () { readForm(); build(); render(); });
-  $('shuffle').addEventListener('click', function () { readForm(); S.seed += 1; build(); render(); });
+  $('date').addEventListener('change', function () { if ($('date').value) { UI.date = $('date').value; UI.open = null; render(); } });
+  $('add-meal').addEventListener('change', function () { UI.meal = $('add-meal').value; renderResults(); });
+  $('q').addEventListener('input', function () { UI.query = $('q').value; renderResults(); });
   document.addEventListener('change', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-act="ate"]') : null; if (!el) return;
-    var key = el.getAttribute('data-d') + el.getAttribute('data-s');
-    if (el.checked) S.eaten[key] = true; else delete S.eaten[key];
-    focusId = el.id; render();
+    var el = e.target; if (el.getAttribute && el.getAttribute('data-act') === 'meal') {
+      var en = findEntry(el.getAttribute('data-id')); if (en) { en.meal = el.value; UI.focus = null; render(); }
+    }
   });
-  document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-act]') : null; if (!el) return;
-    var act = el.getAttribute('data-act'), di = parseInt(el.getAttribute('data-d'), 10);
-    if (act === 'swap') { swapMeal(di, el.getAttribute('data-s')); focusId = el.id; render(); }
-    else if (act === 'addextra') {
-      var sel = $('extra-' + di); (S.extras[di] = S.extras[di] || []).push({ id: sel.value, m: 1 }); focusId = 'extra-' + di; render();
-    } else if (act === 'rmextra') { S.extras[di].splice(parseInt(el.getAttribute('data-x'), 10), 1); render(); }
-    else if (act === 'clearlog') { S.eaten = {}; S.extras = {}; render(); }
-    else if (act === 'rebuild') { readForm(); build(); render(); }
+  $('custom-toggle').addEventListener('click', function () {
+    var f = $('custom'), open = f.hidden; f.hidden = !open; this.setAttribute('aria-expanded', String(open)); if (open) $('c-name').focus();
   });
+  $('custom').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var g = function (id) { return parseFloat($(id).value) || 0; }, name = $('c-name').value.trim(), kcal = g('c-kcal');
+    if (!name) { $('c-msg').textContent = 'Enter a name.'; return; }
+    if (!($('c-kcal').value !== '' && kcal >= 0)) { $('c-msg').textContent = 'Enter the calories.'; return; }
+    var ne = { id: uid(), meal: UI.meal, kind: 'custom', ref: '', name: name, size: 1, mods: {}, snap: { kcal: kcal, p: g('c-p'), c: g('c-c'), f: g('c-f'), fi: g('c-fi'), su: g('c-su'), na: g('c-na'), price: g('c-price'), ing: [] } };
+    addEntry(UI.date, ne); UI.open = ne.id; $('custom').reset(); $('c-msg').textContent = ''; $('custom').hidden = true; $('custom-toggle').setAttribute('aria-expanded', 'false');
+    UI.focus = 'size-' + ne.id + '-1'; render(); toast('Added ' + name + '.');
+  });
+  // recipe form: update the draft as you type; only the live result is redrawn
+  $('r-method').innerHTML = METHODS.map(function (m) { return '<option value="' + m.id + '">' + m.n + '</option>'; }).join('');
+  function onRecipeInput(e) {
+    if (!UI.rcp) return; var t = e.target, r = UI.rcp;
+    if (t.id === 'r-name') r.name = t.value;
+    else if (t.id === 'r-serv') r.servings = parseFloat(t.value) || 0;
+    else if (t.id === 'r-oil') r.oil = parseFloat(t.value) || 0;
+    else if (t.id === 'r-cost') r.cost = parseFloat(t.value) || 0;
+    else if (t.id === 'r-method') {
+      r.method = t.value; var m = METHODS.filter(function (x) { return x.id === t.value; })[0]; r.oil = m.oil; $('r-oil').value = m.oil;
+    }
+    else if (t.getAttribute('data-f') === 'q') r.items[+t.getAttribute('data-i')].q = parseFloat(t.value) || 0;
+    else if (t.getAttribute('data-f') === 'ing') {
+      var i = +t.getAttribute('data-i'); r.items[i].ing = t.value; var g = ING[t.value];
+      var u = $('r-items').querySelector('[data-unit="' + i + '"]'); if (u) u.textContent = 'Amount in ' + (g.u === '100 g' ? 'units of 100 g' : g.u + 's') + (g.u === '100 g' ? '' : ' (about ' + g.g + ' g each)');
+    } else return;
+    renderRecipeLive();
+  }
+  $('recipe-form').addEventListener('input', onRecipeInput);
+  $('recipe-form').addEventListener('change', onRecipeInput);
+  window.addEventListener('hashchange', function () { var v = location.hash.slice(1); if (VIEWS.indexOf(v) >= 0 && v !== UI.view) { UI.view = v; render(); } });
 
+  // ======== START ========
+  var h0 = location.hash.slice(1); if (VIEWS.indexOf(h0) >= 0) UI.view = h0;
   fillForm();
   render();
-  window.__kain = { calcTarget: calcTarget, generate: generate, dayTotals: dayTotals, DISH: DISH, state: function () { return S; } };
+  renderRecipes();
+  window.__kain = { calcTarget: calcTarget, generate: generate, planTotals: planTotals, DISH: DISH, DISHES: DISHES, MODS: MODS, conflicts: conflicts, allowed: allowed, poolFor: poolFor, recipePerServing: recipePerServing, entryNutri: entryNutri, dietError: dietError, state: function () { return S; }, build: build, defaultDiet: defaultDiet };
 })();
 </script>
-
-</body></html>
